@@ -84,8 +84,9 @@ npm run build:css
 
 ### Reset Database
 ```powershell
-# Delete the database file
-Remove-Item ruralhealthcare.db
+# Reset the PostgreSQL database
+dropdb -U postgres ruralhealthcare
+createdb -U postgres ruralhealthcare
 
 # Run migrations again
 dotnet ef database update --project src/RuralHealthcare.Infrastructure --startup-project src/RuralHealthcare.Web
@@ -147,9 +148,9 @@ Currently emails are logged to console. To enable real emails:
 
 ## 🗄️ Database
 
-- **Type:** SQLite (Development)
-- **File:** `ruralhealthcare.db` (in project root)
-- **Production:** PostgreSQL (configured in appsettings.json)
+- **Type:** PostgreSQL (Production)
+- **Connection:** Configured in appsettings.json
+- **Migrations:** Entity Framework Core
 
 ## 🚀 Next Steps
 

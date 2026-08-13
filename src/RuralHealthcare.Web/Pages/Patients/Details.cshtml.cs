@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using PatientEntity = RuralHealthcare.Core.Entities.Patient;
 
 namespace RuralHealthcare.Web.Pages.Patients;
 
@@ -15,7 +16,7 @@ public class PatientDetailsModel : PageModel
         _context = context;
     }
 
-    public Patient Patient { get; set; } = null!;
+    public PatientEntity Patient { get; set; } = null!;
     public List<Medication> Medications { get; set; } = new();
 
     public async Task<IActionResult> OnGetAsync(Guid id)

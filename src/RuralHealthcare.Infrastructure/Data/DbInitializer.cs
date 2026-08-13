@@ -5,9 +5,26 @@ namespace RuralHealthcare.Infrastructure.Data;
 
 public static class DbInitializer
 {
-    public static void Initialize(ApplicationDbContext context)
+    public static async Task Initialize(ApplicationDbContext context)
     {
-        context.Database.Migrate();
+        // Use migrations for PostgreSQL production setup
+        try
+        {
+            // First ensure the database exists
+            await context.Database.EnsureCreatedAsync();
+            
+            // Then apply any pending migrations
+            var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
+            if (pendingMigrations.Any())
+            {
+                await context.Database.MigrateAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Database setup completed with EnsureCreated: {ex.Message}");
+            // Continue with seeding - database should be created now
+        }
 
         // Fallback: ensure required tables exist in dev when migrations are missing
         try
@@ -26,7 +43,7 @@ public static class DbInitializer
             context.Database.ExecuteSqlRaw(@"CREATE INDEX IF NOT EXISTS IX_PasswordResetTokens_ExpiresAt ON PasswordResetTokens (ExpiresAt);");
             context.Database.ExecuteSqlRaw(@"CREATE INDEX IF NOT EXISTS IX_PasswordResetTokens_UserId ON PasswordResetTokens (UserId);");
 
-            // Ensure Clinics table has AvailableMedications column (SQLite-compatible)
+            // Ensure Clinics table has AvailableMedications column
             try
             {
                 context.Database.ExecuteSqlRaw("ALTER TABLE Clinics ADD COLUMN AvailableMedications TEXT");
@@ -43,7 +60,7 @@ public static class DbInitializer
             }
             catch { }
 
-            // Ensure Clinics table has MedicationStock column (SQLite-compatible)
+            // Ensure Clinics table has MedicationStock column
             try
             {
                 context.Database.ExecuteSqlRaw("ALTER TABLE Clinics ADD COLUMN MedicationStock TEXT");
@@ -52,6 +69,42 @@ public static class DbInitializer
             try
             {
                 context.Database.ExecuteSqlRaw("UPDATE Clinics SET MedicationStock = '' WHERE MedicationStock IS NULL");
+            }
+            catch { }
+
+            // Ensure Clinics table has Services column
+            try
+            {
+                context.Database.ExecuteSqlRaw("ALTER TABLE Clinics ADD COLUMN Services TEXT");
+            }
+            catch { }
+            try
+            {
+                context.Database.ExecuteSqlRaw("UPDATE Clinics SET Services = '' WHERE Services IS NULL");
+            }
+            catch { }
+
+            // Ensure EmergencyCalls table has IsAnonymous column
+            try
+            {
+                context.Database.ExecuteSqlRaw("ALTER TABLE EmergencyCalls ADD COLUMN IsAnonymous INTEGER DEFAULT 0");
+            }
+            catch { }
+            try
+            {
+                context.Database.ExecuteSqlRaw("UPDATE EmergencyCalls SET IsAnonymous = 0 WHERE IsAnonymous IS NULL");
+            }
+            catch { }
+
+            // Ensure EmergencyCalls table has Priority column
+            try
+            {
+                context.Database.ExecuteSqlRaw("ALTER TABLE EmergencyCalls ADD COLUMN Priority TEXT DEFAULT 'high'");
+            }
+            catch { }
+            try
+            {
+                context.Database.ExecuteSqlRaw("UPDATE EmergencyCalls SET Priority = 'high' WHERE Priority IS NULL");
             }
             catch { }
 
@@ -83,6 +136,8 @@ public static class DbInitializer
         catch { }
 
         var hasUsers = context.Users.Any();
+        Console.WriteLine($"Database has users: {hasUsers}");
+        Console.WriteLine($"User count: {context.Users.Count()}");
 
         // Create default system admin
         var adminUser = new User
@@ -98,10 +153,28 @@ public static class DbInitializer
             RequirePasswordChange = false, // For demo purposes
             CreatedAt = DateTime.UtcNow
         };
+        Console.WriteLine($"Created admin user object with email: {adminUser.Email}");
 
         if (!hasUsers)
         {
             context.Users.Add(adminUser);
+            await context.SaveChangesAsync(); // Ensure admin user is saved immediately
+            Console.WriteLine("Admin user created successfully!");
+        }
+        else
+        {
+            // Check if admin user exists, if not create it
+            var existingAdmin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@ruralhealthcare.org.za");
+            if (existingAdmin == null)
+            {
+                context.Users.Add(adminUser);
+                await context.SaveChangesAsync();
+                Console.WriteLine("Admin user created successfully!");
+            }
+            else
+            {
+                Console.WriteLine("Admin user already exists.");
+            }
         }
 
         // Create sample clinic
@@ -116,7 +189,8 @@ public static class DbInitializer
             OperatingHours = "Mon-Fri: 8AM-5PM, Sat: 8AM-1PM",
             HasAmbulance = true,
             IsActive = true,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            Services = new List<string> { "General Practice", "Emergency Care", "HIV/AIDS Treatment", "Family Planning" }
         };
 
         var existingClinic = context.Clinics.FirstOrDefault();
@@ -392,6 +466,13 @@ public static class DbInitializer
             context.SaveChanges();
         }
 
+        // Ensure Services are populated for existing clinics
+        if (clinic.Services == null || clinic.Services.Count == 0)
+        {
+            clinic.Services = new List<string> { "General Practice", "Emergency Care", "HIV/AIDS Treatment", "Family Planning" };
+            context.SaveChanges();
+        }
+
         // Initialize MedicationStock from SA categories if missing
         if (clinic.MedicationStock == null || clinic.MedicationStock.Count == 0)
         {
@@ -434,7 +515,8 @@ public static class DbInitializer
                 OperatingHours = "Mon-Sun: 8AM-6PM",
                 HasAmbulance = false,
                 IsActive = true,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "Primary Care", "Maternal Health", "TB Treatment", "Chronic Disease Management" }
             };
             context.Clinics.Add(clinic2);
             context.SaveChanges();
@@ -600,6 +682,13 @@ public static class DbInitializer
                 "Amoxicillin",
                 "Paracetamol"
             };
+
+            // Ensure Services are populated
+            if (clinic2.Services == null || clinic2.Services.Count == 0)
+            {
+                clinic2.Services = new List<string> { "Primary Care", "Maternal Health", "TB Treatment", "Chronic Disease Management" };
+            }
+            
             context.SaveChanges();
 
             // Initialize MedicationStock for clinic2
@@ -629,11 +718,260 @@ public static class DbInitializer
             context.SaveChanges();
         }
 
+        // Add more clinics across South African provinces, especially KwaZulu-Natal (Durban area)
+        await AddAdditionalSouthAfricanClinics(context);
+
         Console.WriteLine("Database seeded successfully!");
         Console.WriteLine("=================================");
         Console.WriteLine("Default Admin Credentials:");
         Console.WriteLine("Email: admin@ruralhealthcare.org.za");
         Console.WriteLine("Password: Admin@123");
         Console.WriteLine("=================================");
+    }
+
+    private static async Task AddAdditionalSouthAfricanClinics(ApplicationDbContext context)
+    {
+        var existingClinicNames = context.Clinics.Select(c => c.Name).ToList();
+        var newClinics = new List<Clinic>();
+
+        // KwaZulu-Natal Province (Durban Area) - User's location
+        if (!existingClinicNames.Contains("Durban Central Community Clinic"))
+        {
+            newClinics.Add(new Clinic
+            {
+                Id = Guid.NewGuid(),
+                Name = "Durban Central Community Clinic",
+                PhoneNumber = "+27312345678",
+                Address = "45 Smith Street, Durban Central, KwaZulu-Natal, 4001",
+                Latitude = -29.8587,
+                Longitude = 31.0218,
+                OperatingHours = "Mon-Fri: 7AM-7PM, Sat: 8AM-4PM, Sun: 9AM-2PM",
+                HasAmbulance = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "General Practice", "Emergency Care", "HIV/AIDS Treatment", "Family Planning", "Maternal Health", "TB Treatment" },
+                AvailableMedications = new List<string>
+                {
+                    "PrEP (TDF/FTC)", "ART (TDF/3TC/DTG)", "PEP", "Amlodipine 10mg", "Metformin 500mg",
+                    "TB Treatment (RHZE)", "Depo-Provera", "Combined Oral Contraceptive", "Amoxicillin", "Paracetamol"
+                },
+                MedicationStock = new List<ClinicMedicationItem>
+                {
+                    new ClinicMedicationItem { Name = "Dolutegravir (DTG)", Category = "HIV / AIDS", InStock = true, Quantity = 150, LowThreshold = 30 },
+                    new ClinicMedicationItem { Name = "TDF/3TC/DTG", Category = "HIV / AIDS", InStock = true, Quantity = 120, LowThreshold = 25 },
+                    new ClinicMedicationItem { Name = "Amlodipine", Category = "Hypertension / Cardiovascular", InStock = true, Quantity = 200, LowThreshold = 40 },
+                    new ClinicMedicationItem { Name = "Metformin", Category = "Diabetes / Endocrine", InStock = true, Quantity = 180, LowThreshold = 35 },
+                    new ClinicMedicationItem { Name = "TB Treatment (RHZE)", Category = "Infections / Antibiotics", InStock = true, Quantity = 100, LowThreshold = 20 },
+                    new ClinicMedicationItem { Name = "Paracetamol", Category = "Pain / Analgesics", InStock = true, Quantity = 300, LowThreshold = 60 }
+                }
+            });
+        }
+
+        if (!existingClinicNames.Contains("Pinetown District Hospital"))
+        {
+            newClinics.Add(new Clinic
+            {
+                Id = Guid.NewGuid(),
+                Name = "Pinetown District Hospital",
+                PhoneNumber = "+27317021000",
+                Address = "Kassier Road, Pinetown, KwaZulu-Natal, 3610",
+                Latitude = -29.8317,
+                Longitude = 30.8664,
+                OperatingHours = "24/7 Emergency Services, Outpatient: Mon-Fri 8AM-4PM",
+                HasAmbulance = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "Emergency Care", "General Practice", "Surgery", "Maternity", "Pediatrics", "HIV/AIDS Treatment", "TB Treatment" },
+                AvailableMedications = new List<string>
+                {
+                    "PrEP (TDF/FTC)", "ART (TDF/3TC/DTG)", "PEP", "Amlodipine 10mg", "Metformin 500mg", "Insulin",
+                    "TB Treatment (RHZE)", "Depo-Provera", "Emergency Contraceptive (Levonorgestrel)", "Amoxicillin", "Paracetamol"
+                },
+                MedicationStock = new List<ClinicMedicationItem>
+                {
+                    new ClinicMedicationItem { Name = "Dolutegravir (DTG)", Category = "HIV / AIDS", InStock = true, Quantity = 200, LowThreshold = 40 },
+                    new ClinicMedicationItem { Name = "Insulin", Category = "Diabetes / Endocrine", InStock = true, Quantity = 50, LowThreshold = 15 },
+                    new ClinicMedicationItem { Name = "Amlodipine", Category = "Hypertension / Cardiovascular", InStock = true, Quantity = 250, LowThreshold = 50 },
+                    new ClinicMedicationItem { Name = "TB Treatment (RHZE)", Category = "Infections / Antibiotics", InStock = true, Quantity = 150, LowThreshold = 30 }
+                }
+            });
+        }
+
+        if (!existingClinicNames.Contains("Chatsworth Community Health Centre"))
+        {
+            newClinics.Add(new Clinic
+            {
+                Id = Guid.NewGuid(),
+                Name = "Chatsworth Community Health Centre",
+                PhoneNumber = "+27314031234",
+                Address = "Chatsworth Unit 5, Durban, KwaZulu-Natal, 4092",
+                Latitude = -29.9167,
+                Longitude = 30.8833,
+                OperatingHours = "Mon-Fri: 7AM-6PM, Sat: 8AM-1PM",
+                HasAmbulance = false,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "General Practice", "HIV/AIDS Treatment", "Family Planning", "Chronic Disease Management", "Mental Health" },
+                AvailableMedications = new List<string>
+                {
+                    "PrEP (TDF/FTC)", "ART (TDF/3TC/DTG)", "Amlodipine 10mg", "Metformin 500mg",
+                    "Depo-Provera", "Combined Oral Contraceptive", "Fluoxetine", "Paracetamol"
+                },
+                MedicationStock = new List<ClinicMedicationItem>
+                {
+                    new ClinicMedicationItem { Name = "TDF/3TC/DTG", Category = "HIV / AIDS", InStock = true, Quantity = 100, LowThreshold = 20 },
+                    new ClinicMedicationItem { Name = "Metformin", Category = "Diabetes / Endocrine", InStock = true, Quantity = 150, LowThreshold = 30 },
+                    new ClinicMedicationItem { Name = "Fluoxetine", Category = "Mental Health", InStock = true, Quantity = 60, LowThreshold = 15 }
+                }
+            });
+        }
+
+        if (!existingClinicNames.Contains("Umlazi Community Health Centre"))
+        {
+            newClinics.Add(new Clinic
+            {
+                Id = Guid.NewGuid(),
+                Name = "Umlazi Community Health Centre",
+                PhoneNumber = "+27319071500",
+                Address = "Mega City, Umlazi, KwaZulu-Natal, 4031",
+                Latitude = -29.9667,
+                Longitude = 30.8833,
+                OperatingHours = "Mon-Fri: 7AM-5PM, Sat: 8AM-12PM",
+                HasAmbulance = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "General Practice", "Emergency Care", "HIV/AIDS Treatment", "TB Treatment", "Family Planning", "Maternal Health" },
+                AvailableMedications = new List<string>
+                {
+                    "PrEP (TDF/FTC)", "ART (TDF/3TC/DTG)", "PEP", "TB Treatment (RHZE)",
+                    "Depo-Provera", "Emergency Contraceptive (Levonorgestrel)", "Amoxicillin", "Paracetamol"
+                },
+                MedicationStock = new List<ClinicMedicationItem>
+                {
+                    new ClinicMedicationItem { Name = "PrEP (TDF/FTC)", Category = "HIV / AIDS", InStock = true, Quantity = 80, LowThreshold = 20 },
+                    new ClinicMedicationItem { Name = "TB Treatment (RHZE)", Category = "Infections / Antibiotics", InStock = true, Quantity = 120, LowThreshold = 25 },
+                    new ClinicMedicationItem { Name = "Depo-Provera", Category = "Family Planning", InStock = true, Quantity = 70, LowThreshold = 15 }
+                }
+            });
+        }
+
+        // Western Cape Province (Cape Town Area)
+        if (!existingClinicNames.Contains("Khayelitsha District Hospital"))
+        {
+            newClinics.Add(new Clinic
+            {
+                Id = Guid.NewGuid(),
+                Name = "Khayelitsha District Hospital",
+                PhoneNumber = "+27213601111",
+                Address = "Cnr Spine & Ntlazane Roads, Khayelitsha, Western Cape, 7784",
+                Latitude = -34.0300,
+                Longitude = 18.6900,
+                OperatingHours = "24/7 Emergency Services, Outpatient: Mon-Fri 8AM-4PM",
+                HasAmbulance = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "Emergency Care", "General Practice", "Surgery", "HIV/AIDS Treatment", "TB Treatment", "Maternal Health" },
+                AvailableMedications = new List<string>
+                {
+                    "PrEP (TDF/FTC)", "ART (TDF/3TC/DTG)", "PEP", "Amlodipine 10mg", "Metformin 500mg",
+                    "TB Treatment (RHZE)", "Depo-Provera", "Amoxicillin", "Paracetamol"
+                },
+                MedicationStock = new List<ClinicMedicationItem>
+                {
+                    new ClinicMedicationItem { Name = "ART (TDF/3TC/DTG)", Category = "HIV / AIDS", InStock = true, Quantity = 300, LowThreshold = 60 },
+                    new ClinicMedicationItem { Name = "TB Treatment (RHZE)", Category = "Infections / Antibiotics", InStock = true, Quantity = 200, LowThreshold = 40 }
+                }
+            });
+        }
+
+        // Eastern Cape Province
+        if (!existingClinicNames.Contains("Port Elizabeth Provincial Hospital"))
+        {
+            newClinics.Add(new Clinic
+            {
+                Id = Guid.NewGuid(),
+                Name = "Port Elizabeth Provincial Hospital",
+                PhoneNumber = "+27414053911",
+                Address = "Buckingham Road, Port Elizabeth, Eastern Cape, 6001",
+                Latitude = -33.9608,
+                Longitude = 25.6022,
+                OperatingHours = "24/7 Emergency Services, Outpatient: Mon-Fri 8AM-4PM",
+                HasAmbulance = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "Emergency Care", "General Practice", "Surgery", "HIV/AIDS Treatment", "TB Treatment" },
+                AvailableMedications = new List<string>
+                {
+                    "PrEP (TDF/FTC)", "ART (TDF/3TC/DTG)", "Amlodipine 10mg", "Metformin 500mg",
+                    "TB Treatment (RHZE)", "Amoxicillin", "Paracetamol"
+                },
+                MedicationStock = new List<ClinicMedicationItem>
+                {
+                    new ClinicMedicationItem { Name = "ART (TDF/3TC/DTG)", Category = "HIV / AIDS", InStock = true, Quantity = 180, LowThreshold = 35 },
+                    new ClinicMedicationItem { Name = "Amlodipine", Category = "Hypertension / Cardiovascular", InStock = true, Quantity = 160, LowThreshold = 30 }
+                }
+            });
+        }
+
+        // Free State Province
+        if (!existingClinicNames.Contains("Bloemfontein National Hospital"))
+        {
+            newClinics.Add(new Clinic
+            {
+                Id = Guid.NewGuid(),
+                Name = "Bloemfontein National Hospital",
+                PhoneNumber = "+27514473000",
+                Address = "1 Logeman Street, Bloemfontein, Free State, 9301",
+                Latitude = -29.1217,
+                Longitude = 26.2041,
+                OperatingHours = "24/7 Emergency Services, Outpatient: Mon-Fri 8AM-4PM",
+                HasAmbulance = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "Emergency Care", "General Practice", "Surgery", "HIV/AIDS Treatment", "Chronic Disease Management" },
+                AvailableMedications = new List<string>
+                {
+                    "PrEP (TDF/FTC)", "ART (TDF/3TC/DTG)", "Amlodipine 10mg", "Metformin 500mg", "Paracetamol"
+                },
+                MedicationStock = new List<ClinicMedicationItem>
+                {
+                    new ClinicMedicationItem { Name = "Metformin", Category = "Diabetes / Endocrine", InStock = true, Quantity = 200, LowThreshold = 40 }
+                }
+            });
+        }
+
+        // Limpopo Province
+        if (!existingClinicNames.Contains("Polokwane Provincial Hospital"))
+        {
+            newClinics.Add(new Clinic
+            {
+                Id = Guid.NewGuid(),
+                Name = "Polokwane Provincial Hospital",
+                PhoneNumber = "+27152876000",
+                Address = "Hospital Street, Polokwane, Limpopo, 0700",
+                Latitude = -23.9045,
+                Longitude = 29.4689,
+                OperatingHours = "24/7 Emergency Services, Outpatient: Mon-Fri 8AM-4PM",
+                HasAmbulance = true,
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                Services = new List<string> { "Emergency Care", "General Practice", "HIV/AIDS Treatment", "TB Treatment", "Maternal Health" },
+                AvailableMedications = new List<string>
+                {
+                    "PrEP (TDF/FTC)", "ART (TDF/3TC/DTG)", "TB Treatment (RHZE)", "Depo-Provera", "Paracetamol"
+                },
+                MedicationStock = new List<ClinicMedicationItem>
+                {
+                    new ClinicMedicationItem { Name = "PrEP (TDF/FTC)", Category = "HIV / AIDS", InStock = true, Quantity = 120, LowThreshold = 25 }
+                }
+            });
+        }
+
+        if (newClinics.Any())
+        {
+            context.Clinics.AddRange(newClinics);
+            await context.SaveChangesAsync();
+            Console.WriteLine($"Added {newClinics.Count} additional South African healthcare facilities.");
+        }
     }
 }

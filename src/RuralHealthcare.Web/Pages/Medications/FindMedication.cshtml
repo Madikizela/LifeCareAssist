@@ -1,0 +1,202 @@
+@page
+@model FindMedicationModel
+@{
+    ViewData["Title"] = "Find Medication";
+}
+
+<div class="max-w-4xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-800">Find Medication</h1>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.Message))
+    {
+        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6">
+            <p class="text-blue-700">@Model.Message</p>
+        </div>
+    }
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <!-- Search Form -->
+        <div class="lg:col-span-1">
+            <div class="card">
+                <h2 class="text-xl font-bold mb-4">Search for Medication</h2>
+                
+                <form method="post" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Medication Name</label>
+                        <input asp-for="Request.MedicationName" type="text" class="input" 
+                               placeholder="e.g., Paracetamol, Insulin" required />
+                        <span asp-validation-for="Request.MedicationName" class="text-red-600 text-sm"></span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Your Latitude</label>
+                            <input asp-for="Request.Latitude" type="number" step="any" class="input" 
+                                   placeholder="-26.2041" />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Your Longitude</label>
+                            <input asp-for="Request.Longitude" type="number" step="any" class="input" 
+                                   placeholder="28.0473" />
+                        </div>
+                    </div>
+
+                    <p class="text-sm text-gray-600">
+                        💡 Tip: Enable location services or enter your coordinates to find the nearest clinics with your medication.
+                    </p>
+
+                    <button type="submit" class="btn btn-primary w-full">
+                        🔍 Search Clinics
+                    </button>
+
+                    <button type="button" onclick="getLocation()" class="btn bg-gray-200 hover:bg-gray-300 w-full">
+                        📍 Use My Location
+                    </button>
+                </form>
+            </div>
+
+            <!-- Quick Tips -->
+            <div class="card mt-6">
+                <h3 class="text-lg font-bold mb-3">Search Tips</h3>
+                <ul class="space-y-2 text-sm text-gray-600">
+                    <li>• Try generic names (e.g., "paracetamol" instead of "Panado")</li>
+                    <li>• Use partial names if unsure of spelling</li>
+                    <li>• Check multiple nearby clinics for availability</li>
+                    <li>• Call ahead to confirm stock levels</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="lg:col-span-2">
+            @if (Model.Results.Any())
+            {
+                <div class="space-y-4">
+                    <h2 class="text-xl font-bold">Clinics with "@Model.Request.MedicationName" in Stock</h2>
+                    
+                    @foreach (var clinic in Model.Results)
+                    {
+                        <div class="card">
+                            <div class="flex justify-between items-start">
+                                <div class="flex-1">
+                                    <h3 class="text-lg font-bold text-gray-800">@clinic.Name</h3>
+                                    <p class="text-gray-600 mb-2">📍 @clinic.Address</p>
+                                    
+                                    @if (!string.IsNullOrEmpty(clinic.PhoneNumber))
+                                    {
+                                        <p class="text-gray-600 mb-2">📞 @clinic.PhoneNumber</p>
+                                    }
+
+                                    @if (clinic.Services?.Any() == true)
+                                    {
+                                        <div class="mb-3">
+                                            <p class="text-sm font-medium text-gray-700 mb-1">Services:</p>
+                                            <div class="flex flex-wrap gap-2">
+                                                @foreach (var service in clinic.Services.Take(3))
+                                                {
+                                                    <span class="px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded">@service</span>
+                                                }
+                                                @if (clinic.Services.Count > 3)
+                                                {
+                                                    <span class="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded">+@(clinic.Services.Count - 3) more</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+
+                                    @if (clinic.MedicationStock?.Any() == true)
+                                    {
+                                        var medicationStock = clinic.MedicationStock
+                                            .Where(m => m.Name.Contains(Model.Request.MedicationName, StringComparison.OrdinalIgnoreCase))
+                                            .ToList();
+                                        
+                                        @if (medicationStock.Any())
+                                        {
+                                            <div class="mb-3">
+                                                <p class="text-sm font-medium text-gray-700 mb-1">Available Medications:</p>
+                                                @foreach (var med in medicationStock.Take(3))
+                                                {
+                                                    <div class="text-sm text-gray-600">
+                                                        • @med.Name 
+                                                        @if (med.InStock)
+                                                        {
+                                                            <span class="text-green-600">(In Stock: @med.Quantity)</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="text-red-600">(Out of Stock)</span>
+                                                        }
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                    }
+                                </div>
+
+                                <div class="ml-4 flex flex-col gap-2">
+                                    @if (!string.IsNullOrEmpty(clinic.PhoneNumber))
+                                    {
+                                        <a href="tel:@clinic.PhoneNumber" class="btn btn-primary text-sm">
+                                            📞 Call
+                                        </a>
+                                    }
+                                    
+                                    @if (clinic.Latitude != 0 && clinic.Longitude != 0)
+                                    {
+                                        <a href="https://www.google.com/maps/dir/?api=1&destination=@clinic.Latitude,@clinic.Longitude" 
+                                           target="_blank" class="btn bg-green-600 hover:bg-green-700 text-white text-sm">
+                                            🗺️ Directions
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else if (!string.IsNullOrEmpty(Model.Request.MedicationName))
+            {
+                <div class="card text-center py-12">
+                    <div class="text-6xl mb-4">🔍</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">No Results Found</h3>
+                    <p class="text-gray-600 mb-4">We couldn't find any clinics with "@Model.Request.MedicationName" in stock.</p>
+                    
+                    <div class="space-y-2 text-sm text-gray-600">
+                        <p>Try these suggestions:</p>
+                        <ul class="list-disc list-inside space-y-1">
+                            <li>Check the spelling of the medication name</li>
+                            <li>Try searching for the generic name</li>
+                            <li>Contact clinics directly to check availability</li>
+                            <li>Ask your healthcare provider for alternatives</li>
+                        </ul>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="card text-center py-12">
+                    <div class="text-6xl mb-4">💊</div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">Find Your Medication</h3>
+                    <p class="text-gray-600">Enter a medication name to search for clinics that have it in stock.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<script>
+function getLocation() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function(position) {
+            document.querySelector('input[name="Request.Latitude"]').value = position.coords.latitude;
+            document.querySelector('input[name="Request.Longitude"]').value = position.coords.longitude;
+        }, function(error) {
+            alert('Unable to get your location. Please enter coordinates manually.');
+        });
+    } else {
+        alert('Geolocation is not supported by this browser.');
+    }
+}
+</script>

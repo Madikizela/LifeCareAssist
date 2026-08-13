@@ -1,75 +1,56 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Services.Interfaces;
 
 namespace RuralHealthcare.Web.Pages.Account;
 
 public class ChangePasswordModel : PageModel
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IAuthService _authService;
 
-    public ChangePasswordModel(ApplicationDbContext context)
+    public ChangePasswordModel(IAuthService authService)
     {
-        _context = context;
+        _authService = authService;
     }
 
     [BindProperty]
     public ChangePasswordInput Input { get; set; } = new();
 
-    public IActionResult OnGet()
+    public string? ErrorMessage { get; set; }
+    public string? SuccessMessage { get; set; }
+
+    public void OnGet()
     {
-        var userId = HttpContext.Session.GetString("UserId");
-        if (string.IsNullOrEmpty(userId))
-        {
-            return RedirectToPage("/Index");
-        }
-        return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        var userId = HttpContext.Session.GetString("UserId");
-        if (string.IsNullOrEmpty(userId))
-        {
-            return RedirectToPage("/Index");
-        }
-
         if (!ModelState.IsValid)
         {
             return Page();
         }
 
-        var user = await _context.Users.FindAsync(Guid.Parse(userId));
-        if (user == null)
+        var userIdString = HttpContext.Session.GetString("UserId");
+        if (string.IsNullOrEmpty(userIdString) || !Guid.TryParse(userIdString, out var userId))
         {
-            return RedirectToPage("/Index");
-        }
-
-        if (!BCrypt.Net.BCrypt.Verify(Input.CurrentPassword, user.PasswordHash))
-        {
-            ModelState.AddModelError("", "Current password is incorrect.");
-            return Page();
+            return RedirectToPage("/Login");
         }
 
         if (Input.NewPassword != Input.ConfirmPassword)
         {
-            ModelState.AddModelError("", "New password and confirmation do not match.");
+            ErrorMessage = "New password and confirmation do not match.";
             return Page();
         }
 
-        if (Input.NewPassword.Length < 8)
+        var success = await _authService.ChangePasswordAsync(userId, Input.CurrentPassword, Input.NewPassword);
+        
+        if (!success)
         {
-            ModelState.AddModelError("", "Password must be at least 8 characters.");
+            ErrorMessage = "Current password is incorrect.";
             return Page();
         }
 
-        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(Input.NewPassword);
-        user.RequirePasswordChange = false;
-        user.LastLoginAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        TempData["SuccessMessage"] = "Password updated successfully.";
-        return RedirectToPage("/Index");
+        return RedirectToPage("/Login", new { message = "password_changed" });
     }
 }
 
@@ -79,4 +60,3 @@ public class ChangePasswordInput
     public string NewPassword { get; set; } = string.Empty;
     public string ConfirmPassword { get; set; } = string.Empty;
 }
-

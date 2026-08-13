@@ -79,8 +79,12 @@ public class ApplicationDbContext : DbContext
             
             entity.Property(e => e.AvailableMedications)
                   .HasConversion(converter)
-                  .HasColumnType("TEXT")
-                  ;
+                  .HasColumnType("text");
+
+            // Configure Services property with the same converter
+            entity.Property(e => e.Services)
+                  .HasConversion(converter)
+                  .HasColumnType("text");
 
             var stockConverter = new ValueConverter<List<ClinicMedicationItem>, string>(
                 v => ClinicStockConverterUtil.Serialize(v),
@@ -89,8 +93,7 @@ public class ApplicationDbContext : DbContext
 
             entity.Property(e => e.MedicationStock)
                   .HasConversion(stockConverter)
-                  .HasColumnType("TEXT")
-                  ;
+                  .HasColumnType("text");
         });
 
         modelBuilder.Entity<User>(entity =>

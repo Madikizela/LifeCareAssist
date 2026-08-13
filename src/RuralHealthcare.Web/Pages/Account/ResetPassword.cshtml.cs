@@ -1,17 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
-using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Services.Interfaces;
 
 namespace RuralHealthcare.Web.Pages.Account;
 
 public class ResetPasswordModel : PageModel
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IAuthService _authService;
 
-    public ResetPasswordModel(ApplicationDbContext context)
+    public ResetPasswordModel(IAuthService authService)
     {
-        _context = context;
+        _authService = authService;
     }
 
     [BindProperty]
@@ -20,102 +19,54 @@ public class ResetPasswordModel : PageModel
     public string? ErrorMessage { get; set; }
     public string? SuccessMessage { get; set; }
 
-    public async Task<IActionResult> OnGetAsync(string token)
+    public async Task<IActionResult> OnGetAsync(string email, string token)
     {
-        await _context.Database.MigrateAsync();
-        try
+        if (string.IsNullOrEmpty(email) || string.IsNullOrEmpty(token))
         {
-            await _context.Database.ExecuteSqlRawAsync(@"CREATE TABLE IF NOT EXISTS PasswordResetTokens (
-                Id TEXT NOT NULL CONSTRAINT PK_PasswordResetTokens PRIMARY KEY,
-                UserId TEXT NOT NULL,
-                Token TEXT NOT NULL,
-                ExpiresAt TEXT NOT NULL,
-                CreatedAt TEXT NOT NULL,
-                UsedAt TEXT NULL,
-                CONSTRAINT FK_PasswordResetTokens_Users_UserId FOREIGN KEY (UserId) REFERENCES Users (Id) ON DELETE CASCADE
-            );");
+            return RedirectToPage("/Account/ForgotPassword");
         }
-        catch { }
 
-        if (string.IsNullOrEmpty(token))
+        var isValid = await _authService.ValidatePasswordResetTokenAsync(email, token);
+        if (!isValid)
         {
-            ErrorMessage = "Invalid reset link.";
+            ErrorMessage = "Invalid or expired reset token.";
             return Page();
         }
 
-        var reset = await _context.PasswordResetTokens.FirstOrDefaultAsync(t => t.Token == token);
-        if (reset == null || reset.UsedAt != null || reset.ExpiresAt < DateTime.UtcNow)
-        {
-            ErrorMessage = "This reset link is invalid or has expired.";
-            return Page();
-        }
-
+        Input.Email = email;
         Input.Token = token;
         return Page();
     }
 
     public async Task<IActionResult> OnPostAsync()
     {
-        await _context.Database.MigrateAsync();
-        try
-        {
-            await _context.Database.ExecuteSqlRawAsync(@"CREATE TABLE IF NOT EXISTS PasswordResetTokens (
-                Id TEXT NOT NULL CONSTRAINT PK_PasswordResetTokens PRIMARY KEY,
-                UserId TEXT NOT NULL,
-                Token TEXT NOT NULL,
-                ExpiresAt TEXT NOT NULL,
-                CreatedAt TEXT NOT NULL,
-                UsedAt TEXT NULL,
-                CONSTRAINT FK_PasswordResetTokens_Users_UserId FOREIGN KEY (UserId) REFERENCES Users (Id) ON DELETE CASCADE
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS IX_PasswordResetTokens_Token ON PasswordResetTokens (Token);");
-        }
-        catch { }
-
         if (!ModelState.IsValid)
         {
             return Page();
         }
 
-        var reset = await _context.PasswordResetTokens.FirstOrDefaultAsync(t => t.Token == Input.Token);
-        if (reset == null || reset.UsedAt != null || reset.ExpiresAt < DateTime.UtcNow)
+        if (Input.Password != Input.ConfirmPassword)
         {
-            ErrorMessage = "This reset link is invalid or has expired.";
+            ErrorMessage = "Password and confirmation do not match.";
             return Page();
         }
 
-        var user = await _context.Users.FindAsync(reset.UserId);
-        if (user == null)
+        var success = await _authService.ResetPasswordAsync(Input.Email, Input.Token, Input.Password);
+        
+        if (!success)
         {
-            ErrorMessage = "User not found.";
+            ErrorMessage = "Invalid or expired reset token.";
             return Page();
         }
 
-        if (Input.NewPassword != Input.ConfirmPassword)
-        {
-            ErrorMessage = "Passwords do not match.";
-            return Page();
-        }
-
-        if (Input.NewPassword.Length < 8)
-        {
-            ErrorMessage = "Password must be at least 8 characters.";
-            return Page();
-        }
-
-        user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(Input.NewPassword);
-        user.RequirePasswordChange = false;
-        reset.UsedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        SuccessMessage = "Your password has been updated. You can now sign in.";
-        return Page();
+        return RedirectToPage("/Login", new { message = "password_reset" });
     }
 }
 
 public class ResetPasswordInput
 {
+    public string Email { get; set; } = string.Empty;
     public string Token { get; set; } = string.Empty;
-    public string NewPassword { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
     public string ConfirmPassword { get; set; } = string.Empty;
 }

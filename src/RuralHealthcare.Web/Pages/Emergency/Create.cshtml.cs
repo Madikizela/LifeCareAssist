@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using PatientEntity = RuralHealthcare.Core.Entities.Patient;
 
 namespace RuralHealthcare.Web.Pages.Emergency;
 
@@ -18,7 +19,7 @@ public class CreateEmergencyModel : PageModel
     [BindProperty]
     public EmergencyInput Input { get; set; } = new();
     
-    public List<Patient> Patients { get; set; } = new();
+    public List<PatientEntity> Patients { get; set; } = new();
     public Clinic? NearestAmbulanceClinic { get; set; }
     public string? NearestAmbulanceDistanceLabel { get; set; }
     public List<Clinic> AmbulanceClinics { get; set; } = new();
@@ -98,7 +99,7 @@ public class CreateEmergencyModel : PageModel
             }
         }
 
-        Patient? patient = null;
+        PatientEntity? patient = null;
         if (Input.PatientId.HasValue)
         {
             patient = await _context.Patients.FindAsync(Input.PatientId.Value);

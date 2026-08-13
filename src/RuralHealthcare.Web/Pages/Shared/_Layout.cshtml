@@ -3,46 +3,112 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - Rural Healthcare Platform</title>
+    <title>@ViewData["Title"] - LifeCare Assist</title>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body class="bg-gray-50">
-    <nav class="bg-white shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex items-center">
-                    <a href="/" class="text-2xl font-bold text-primary">🏥 Rural Healthcare</a>
-                </div>
-                @{ var role = Context.Session.GetString("UserRole"); }
-                <div class="flex items-center space-x-4">
-                    <a href="/patients" class="text-gray-700 hover:text-primary">Patients</a>
-                    <a href="/medications" class="text-gray-700 hover:text-primary">Medications</a>
-                    <a href="/appointments" class="text-gray-700 hover:text-primary">Appointments</a>
-                    <a href="/find-medication" class="text-gray-700 hover:text-primary">Find Medication</a>
-                    @if (role == "system_admin" || role == "clinic_admin")
-                    {
-                        <a href="/admin/dashboard" class="text-gray-700 hover:text-primary">Dashboard</a>
-                        <a href="/admin/users" class="text-gray-700 hover:text-primary">Users</a>
-                        <a href="/admin/clinics" class="text-gray-700 hover:text-primary">Clinics</a>
-                    }
-                    <a href="/account/changepassword" class="text-gray-700 hover:text-primary">Change Password</a>
-                    <a href="/emergency/create" class="btn btn-danger">🚑 Emergency</a>
-                    <a href="/logout" class="text-gray-700 hover:text-red-600">Logout</a>
+
+<nav class="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+
+            <!-- Logo -->
+            <a href="/" class="flex items-center gap-2 text-xl font-bold text-primary">
+                🏥 <span class="hidden sm:inline">LifeCare Assist</span>
+            </a>
+
+            @{
+                var role = Context.Session.GetString("UserRole");
+                var userName = Context.Session.GetString("UserName") ?? "";
+                var currentPath = Context.Request.Path.Value ?? "";
+                Func<string, string> navClass = path =>
+                    currentPath.StartsWith(path)
+                        ? "text-primary font-semibold border-b-2 border-primary pb-1"
+                        : "text-gray-600 hover:text-primary transition-colors";
+            }
+
+            <!-- Desktop Nav -->
+            <div class="hidden lg:flex items-center gap-5 text-sm font-medium">
+                <a href="/patients" class="@navClass("/patients")">👥 Patients</a>
+                <a href="/medications" class="@navClass("/medications")">💊 Medications</a>
+                <a href="/appointments" class="@navClass("/appointments")">📅 Appointments</a>
+                <a href="/find-clinics" class="@navClass("/find-clinics")">🗺️ Find Clinics</a>
+                <a href="/find-medication" class="@navClass("/find-medication")">🔍 Find Meds</a>
+
+                @if (role is "system_admin" or "clinic_admin")
+                {
+                    <a href="/admin/dashboard" class="@navClass("/admin")">📊 Admin</a>
+                    <a href="/admin/users" class="@navClass("/admin/users")">👤 Users</a>
+                }
+                @if (role is "health_worker")
+                {
+                    <a href="/healthworker/dashboard" class="@navClass("/healthworker")">🏠 My Dashboard</a>
+                }
+
+                <a href="/emergency/create" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg transition-colors font-semibold">
+                    🚑 Emergency
+                </a>
+
+                <!-- User menu -->
+                <div class="relative group">
+                    <button class="flex items-center gap-2 text-gray-600 hover:text-gray-900">
+                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">
+                            @(userName.Length > 0 ? userName[0].ToString().ToUpper() : "U")
+                        </span>
+                        <span class="hidden xl:inline text-sm">@userName.Split(' ').FirstOrDefault()</span>
+                    </button>
+                    <div class="absolute right-0 top-10 w-48 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
+                        <a href="/account/changepassword" class="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-t-xl">🔑 Change Password</a>
+                        <a href="/logout" class="block px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 rounded-b-xl">🚪 Logout</a>
+                    </div>
                 </div>
             </div>
+
+            <!-- Mobile menu button -->
+            <button id="staffMenuBtn" class="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
         </div>
-    </nav>
 
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        @RenderBody()
-    </main>
-
-    <footer class="bg-white border-t mt-12">
-        <div class="max-w-7xl mx-auto px-4 py-6 text-center text-gray-600">
-            <p>&copy; 2024 Rural Healthcare Platform - Serving South African Communities</p>
+        <!-- Mobile Nav -->
+        <div id="staffMenu" class="hidden lg:hidden pb-4 space-y-1 border-t border-gray-100 pt-3">
+            <a href="/patients" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">👥 Patients</a>
+            <a href="/medications" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">💊 Medications</a>
+            <a href="/appointments" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">📅 Appointments</a>
+            <a href="/find-clinics" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">🗺️ Find Clinics</a>
+            <a href="/find-medication" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">🔍 Find Medication</a>
+            @if (role is "system_admin" or "clinic_admin")
+            {
+                <a href="/admin/dashboard" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">📊 Admin Dashboard</a>
+                <a href="/admin/users" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">👤 Users</a>
+                <a href="/admin/clinics" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">🏥 Clinics</a>
+                <a href="/admin/reports" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">📈 Reports</a>
+            }
+            <a href="/emergency/create" class="block px-3 py-2 rounded-lg bg-red-600 text-white font-semibold">🚑 Emergency</a>
+            <a href="/account/changepassword" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-50">🔑 Change Password</a>
+            <a href="/logout" class="block px-3 py-2 rounded-lg text-red-500 hover:bg-red-50">🚪 Logout</a>
         </div>
-    </footer>
+    </div>
+</nav>
 
-    @await RenderSectionAsync("Scripts", required: false)
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    @RenderBody()
+</main>
+
+<footer class="bg-white border-t mt-16 py-6">
+    <div class="max-w-7xl mx-auto px-4 text-center text-sm text-gray-400">
+        <p>&copy; 2024 LifeCare Assist · Serving South African Communities</p>
+    </div>
+</footer>
+
+<script>
+    document.getElementById('staffMenuBtn')?.addEventListener('click', function () {
+        document.getElementById('staffMenu')?.classList.toggle('hidden');
+    });
+</script>
+
+@await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

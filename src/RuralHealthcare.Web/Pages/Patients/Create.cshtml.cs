@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using PatientEntity = RuralHealthcare.Core.Entities.Patient;
 
 namespace RuralHealthcare.Web.Pages.Patients;
 
@@ -51,7 +52,7 @@ public class CreatePatientModel : PageModel
             return RedirectToPage("/Index");
         }
 
-        var patient = new Patient
+        var patient = new PatientEntity
         {
             Id = Guid.NewGuid(),
             IdNumber = Input.IdNumber,

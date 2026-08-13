@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using PatientEntity = RuralHealthcare.Core.Entities.Patient;
 
 namespace RuralHealthcare.Web.Pages.Patients;
 
@@ -15,7 +16,7 @@ public class PatientsIndexModel : PageModel
         _context = context;
     }
 
-    public List<Patient> Patients { get; set; } = new();
+    public List<PatientEntity> Patients { get; set; } = new();
     public string? SearchTerm { get; set; }
     [BindProperty(SupportsGet = true)]
     public Guid? ClinicId { get; set; }

@@ -1,17 +1,16 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
-using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Services.Interfaces;
 
 namespace RuralHealthcare.Web.Pages;
 
 public class LoginModel : PageModel
 {
-    private readonly ApplicationDbContext _context;
+    private readonly IAuthService _authService;
 
-    public LoginModel(ApplicationDbContext context)
+    public LoginModel(IAuthService authService)
     {
-        _context = context;
+        _authService = authService;
     }
 
     [BindProperty]
@@ -26,6 +25,10 @@ public class LoginModel : PageModel
         {
             SuccessMessage = "Password changed successfully. Please login with your new password.";
         }
+        else if (message == "password_reset")
+        {
+            SuccessMessage = "Password reset successfully. Please login with your new password.";
+        }
     }
 
     public async Task<IActionResult> OnPostAsync(string? returnUrl = null)
@@ -35,27 +38,13 @@ public class LoginModel : PageModel
             return Page();
         }
 
-        var user = await _context.Users
-            .FirstOrDefaultAsync(u => u.Email == Input.Email && u.IsActive);
+        var user = await _authService.AuthenticateAsync(Input.Email, Input.Password);
 
         if (user == null)
         {
             ErrorMessage = "Invalid email or password";
             return Page();
         }
-
-        // Verify password
-        bool isPasswordValid = BCrypt.Net.BCrypt.Verify(Input.Password, user.PasswordHash);
-        
-        if (!isPasswordValid)
-        {
-            ErrorMessage = "Invalid email or password";
-            return Page();
-        }
-
-        // Update last login
-        user.LastLoginAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
 
         // Store user info in session
         HttpContext.Session.SetString("UserId", user.Id.ToString());
@@ -66,7 +55,7 @@ public class LoginModel : PageModel
         // Enforce password change if required
         if (user.RequirePasswordChange)
         {
-            return RedirectToPage("/ChangePassword");
+            return RedirectToPage("/Account/ChangePassword");
         }
 
         returnUrl ??= user.Role switch
@@ -74,7 +63,8 @@ public class LoginModel : PageModel
             "system_admin" => "/admin/dashboard",
             "clinic_admin" => "/admin/dashboard",
             "health_worker" => "/patients",
-            _ => "/"
+            "patient" => "/patient/dashboard",
+            _ => "/patient/dashboard"
         };
 
         return LocalRedirect(returnUrl);

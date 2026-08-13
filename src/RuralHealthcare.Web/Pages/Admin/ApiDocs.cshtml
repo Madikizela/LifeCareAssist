@@ -1,0 +1,273 @@
+@page
+@model ApiDocsModel
+@{
+    ViewData["Title"] = "API Documentation";
+}
+
+<div class="max-w-6xl mx-auto">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-3xl font-bold text-gray-800">API Documentation</h1>
+        <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm">v1.0</span>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+        <!-- Navigation -->
+        <div class="lg:col-span-1">
+            <div class="card sticky top-4">
+                <h3 class="font-bold mb-4">Endpoints</h3>
+                <nav class="space-y-2 text-sm">
+                    <a href="#auth" class="block text-blue-600 hover:underline">Authentication</a>
+                    <a href="#patients" class="block text-blue-600 hover:underline">Patients</a>
+                    <a href="#medications" class="block text-blue-600 hover:underline">Medications</a>
+                    <a href="#appointments" class="block text-blue-600 hover:underline">Appointments</a>
+                    <a href="#emergency" class="block text-blue-600 hover:underline">Emergency</a>
+                    <a href="#clinics" class="block text-blue-600 hover:underline">Clinics</a>
+                    <a href="#stats" class="block text-blue-600 hover:underline">Statistics</a>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="lg:col-span-3 space-y-8">
+            <!-- Overview -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Overview</h2>
+                <p class="text-gray-600 mb-4">
+                    The Rural Healthcare Platform API provides access to patient management, medication tracking, 
+                    appointment scheduling, and emergency services for rural South African healthcare providers.
+                </p>
+                
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-4">
+                    <p class="text-blue-700">
+                        <strong>Base URL:</strong> <code>https://your-domain.com/api</code>
+                    </p>
+                </div>
+
+                <h3 class="text-lg font-bold mb-2">Authentication</h3>
+                <p class="text-gray-600 mb-4">
+                    All API requests require authentication. Include the token in the Authorization header:
+                </p>
+                <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>Authorization: Bearer YOUR_TOKEN_HERE</code></pre>
+            </div>
+
+            <!-- Authentication -->
+            <div id="auth" class="card">
+                <h2 class="text-2xl font-bold mb-4">Authentication</h2>
+                
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">POST /api/auth/login</h3>
+                        <p class="text-gray-600 mb-4">Authenticate user and receive access token.</p>
+                        
+                        <h4 class="font-semibold mb-2">Request Body:</h4>
+                        <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>{
+  "email": "user@example.com",
+  "password": "password123"
+}</code></pre>
+
+                        <h4 class="font-semibold mb-2 mt-4">Response:</h4>
+                        <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>{
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "user": {
+    "id": "123e4567-e89b-12d3-a456-426614174000",
+    "email": "user@example.com",
+    "firstName": "John",
+    "lastName": "Doe",
+    "role": "health_worker",
+    "clinicId": "456e7890-e89b-12d3-a456-426614174001"
+  }
+}</code></pre>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">POST /api/auth/change-password</h3>
+                        <p class="text-gray-600 mb-4">Change user password.</p>
+                        
+                        <h4 class="font-semibold mb-2">Request Body:</h4>
+                        <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>{
+  "userId": "123e4567-e89b-12d3-a456-426614174000",
+  "currentPassword": "oldpassword",
+  "newPassword": "newpassword123"
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Patients -->
+            <div id="patients" class="card">
+                <h2 class="text-2xl font-bold mb-4">Patients</h2>
+                
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">GET /api/patients</h3>
+                        <p class="text-gray-600 mb-4">Retrieve list of patients with pagination and search.</p>
+                        
+                        <h4 class="font-semibold mb-2">Query Parameters:</h4>
+                        <ul class="list-disc list-inside text-sm text-gray-600 mb-4">
+                            <li><code>page</code> - Page number (default: 1)</li>
+                            <li><code>pageSize</code> - Items per page (default: 20)</li>
+                            <li><code>search</code> - Search term for name, ID, or phone</li>
+                        </ul>
+
+                        <h4 class="font-semibold mb-2">Response:</h4>
+                        <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>{
+  "patients": [
+    {
+      "id": "123e4567-e89b-12d3-a456-426614174000",
+      "firstName": "John",
+      "lastName": "Doe",
+      "idNumber": "8001015009087",
+      "dateOfBirth": "1980-01-01T00:00:00Z",
+      "gender": "male",
+      "phoneNumber": "+27123456789",
+      "preferredLanguage": "en",
+      "clinicName": "Soweto Clinic",
+      "createdAt": "2024-01-01T00:00:00Z"
+    }
+  ],
+  "totalCount": 150,
+  "page": 1,
+  "pageSize": 20,
+  "totalPages": 8
+}</code></pre>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">GET /api/patients/{id}</h3>
+                        <p class="text-gray-600 mb-4">Get detailed patient information including medications and appointments.</p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">POST /api/patients</h3>
+                        <p class="text-gray-600 mb-4">Create a new patient record.</p>
+                        
+                        <h4 class="font-semibold mb-2">Request Body:</h4>
+                        <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>{
+  "firstName": "John",
+  "lastName": "Doe",
+  "idNumber": "8001015009087",
+  "dateOfBirth": "1980-01-01T00:00:00Z",
+  "gender": "male",
+  "phoneNumber": "+27123456789",
+  "address": "123 Main St, Soweto",
+  "preferredLanguage": "en",
+  "emergencyContactName": "Jane Doe",
+  "emergencyContactPhone": "+27987654321",
+  "medicalConditions": ["diabetes", "hypertension"],
+  "allergies": ["penicillin"],
+  "clinicId": "456e7890-e89b-12d3-a456-426614174001"
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Medications -->
+            <div id="medications" class="card">
+                <h2 class="text-2xl font-bold mb-4">Medications</h2>
+                
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">GET /api/medications/patient/{patientId}</h3>
+                        <p class="text-gray-600 mb-4">Get all medications for a specific patient.</p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">POST /api/medications</h3>
+                        <p class="text-gray-600 mb-4">Add a new medication for a patient.</p>
+                        
+                        <h4 class="font-semibold mb-2">Request Body:</h4>
+                        <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>{
+  "patientId": "123e4567-e89b-12d3-a456-426614174000",
+  "name": "Metformin",
+  "dosage": "500mg",
+  "frequency": "twice daily",
+  "startDate": "2024-01-01T00:00:00Z",
+  "endDate": "2024-12-31T00:00:00Z",
+  "instructions": "Take with meals",
+  "dosesPerDay": 2
+}</code></pre>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Emergency -->
+            <div id="emergency" class="card">
+                <h2 class="text-2xl font-bold mb-4">Emergency Services</h2>
+                
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">POST /api/emergency</h3>
+                        <p class="text-gray-600 mb-4">Create an emergency call request.</p>
+                        
+                        <h4 class="font-semibold mb-2">Request Body:</h4>
+                        <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>{
+  "patientId": "123e4567-e89b-12d3-a456-426614174000",
+  "emergencyType": "medical",
+  "description": "Patient experiencing chest pain",
+  "latitude": -26.2041,
+  "longitude": 28.0473
+}</code></pre>
+
+                        <h4 class="font-semibold mb-2 mt-4">Response:</h4>
+                        <pre class="bg-gray-100 p-4 rounded text-sm overflow-x-auto"><code>{
+  "id": "789e0123-e89b-12d3-a456-426614174002",
+  "message": "Emergency call created successfully"
+}</code></pre>
+                    </div>
+
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">GET /api/emergency/{id}/status</h3>
+                        <p class="text-gray-600 mb-4">Check the status of an emergency call.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Codes -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Error Codes</h2>
+                
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <h4 class="font-semibold">200 OK</h4>
+                            <p class="text-sm text-gray-600">Request successful</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold">201 Created</h4>
+                            <p class="text-sm text-gray-600">Resource created successfully</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold">400 Bad Request</h4>
+                            <p class="text-sm text-gray-600">Invalid request data</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold">401 Unauthorized</h4>
+                            <p class="text-sm text-gray-600">Authentication required</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold">404 Not Found</h4>
+                            <p class="text-sm text-gray-600">Resource not found</p>
+                        </div>
+                        <div>
+                            <h4 class="font-semibold">500 Internal Server Error</h4>
+                            <p class="text-sm text-gray-600">Server error</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rate Limits -->
+            <div class="card">
+                <h2 class="text-2xl font-bold mb-4">Rate Limits</h2>
+                <p class="text-gray-600 mb-4">
+                    API requests are limited to prevent abuse:
+                </p>
+                <ul class="list-disc list-inside text-gray-600 space-y-1">
+                    <li>100 requests per minute per API key</li>
+                    <li>1000 requests per hour per API key</li>
+                    <li>Emergency endpoints have higher limits</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

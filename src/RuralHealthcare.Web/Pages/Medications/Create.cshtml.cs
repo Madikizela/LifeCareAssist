@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using PatientEntity = RuralHealthcare.Core.Entities.Patient;
 
 namespace RuralHealthcare.Web.Pages.Medications;
 
@@ -18,7 +19,7 @@ public class CreateMedicationModel : PageModel
     [BindProperty]
     public MedicationInput Input { get; set; } = new();
     
-    public List<Patient> Patients { get; set; } = new();
+    public List<PatientEntity> Patients { get; set; } = new();
 
     public async Task OnGetAsync(Guid? patientId)
     {

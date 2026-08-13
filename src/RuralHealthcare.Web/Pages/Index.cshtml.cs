@@ -61,7 +61,8 @@ public class IndexModel : PageModel
             "system_admin" => "/admin/dashboard",
             "clinic_admin" => "/admin/dashboard",
             "health_worker" => "/patients",
-            _ => "/patients"
+            "patient" => "/patient/dashboard",
+            _ => "/patient/dashboard"
         };
 
         return LocalRedirect(returnUrl);

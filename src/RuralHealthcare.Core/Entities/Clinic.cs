@@ -15,6 +15,7 @@ public class Clinic
     
     public List<string> AvailableMedications { get; set; } = new();
     public List<ClinicMedicationItem> MedicationStock { get; set; } = new();
+    public List<string> Services { get; set; } = new();
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
     public ICollection<Patient> Patients { get; set; } = new List<Patient>();
 }

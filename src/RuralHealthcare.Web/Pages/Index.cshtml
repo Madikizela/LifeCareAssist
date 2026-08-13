@@ -35,12 +35,15 @@
                         Medication reminders, emergency services, and community care.
                     </p>
                     
-                    <div class="flex flex-col sm:flex-row gap-4">
-                        <a href="#emergency" class="btn btn-danger text-lg px-8 py-4 text-center">
+                    <div class="flex flex-col sm:flex-row gap-4 flex-wrap">
+                        <a href="/patient/register" class="btn bg-green-400 hover:bg-green-300 text-gray-900 text-lg px-8 py-4 text-center font-bold">
+                            👤 Patient Portal
+                        </a>
+                        <a href="/emergency/create" class="btn btn-danger text-lg px-8 py-4 text-center">
                             🚑 Emergency Call
                         </a>
-                        <a href="#about" class="btn bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-4 text-center">
-                            Learn More
+                        <a href="/find-clinics" class="btn bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-4 text-center">
+                            🏥 Find Clinics
                         </a>
                     </div>
 
@@ -99,7 +102,7 @@
             <p class="text-xl text-gray-600">Comprehensive healthcare management designed for South African rural areas</p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             <div class="card text-center">
                 <div class="text-5xl mb-4">💊</div>
                 <h3 class="text-xl font-bold mb-3">Medication Reminders</h3>
@@ -114,6 +117,14 @@
                 <h3 class="text-xl font-bold mb-3">Emergency Services</h3>
                 <p class="text-gray-600">
                     One-tap emergency calls with GPS location. Fastest ambulance dispatch to your location.
+                </p>
+            </div>
+
+            <div class="card text-center">
+                <div class="text-5xl mb-4">🏥</div>
+                <h3 class="text-xl font-bold mb-3">Find Nearby Clinics</h3>
+                <p class="text-gray-600">
+                    Locate healthcare facilities near you. Search by medication availability, distance, and services offered.
                 </p>
             </div>
 
@@ -147,6 +158,46 @@
                 <p class="text-gray-600">
                     USSD support for basic phones. SMS fallback when data is unavailable.
                 </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Patient Self-Service Section -->
+    <div style="background-color:#111827; color:#ffffff;" class="py-16">
+        <div class="max-w-5xl mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <span style="background-color:#22c55e; color:#ffffff; font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:0.25rem 0.75rem; border-radius:9999px; display:inline-block; margin-bottom:1rem;">Patient Self-Service</span>
+                    <h2 style="font-size:1.875rem; font-weight:700; color:#ffffff; margin-bottom:1rem;">Your Health, Your Control</h2>
+                    <p style="color:#d1d5db; font-size:1.125rem; margin-bottom:1.5rem;">
+                        Register as a patient and manage your own healthcare from anywhere.
+                        Book appointments, view your medications, and track your health records — no clinic visit required.
+                    </p>
+                    <ul style="margin-bottom:2rem; display:flex; flex-direction:column; gap:0.75rem;">
+                        <li style="display:flex; align-items:center; gap:0.75rem; color:#e5e7eb;"><span style="font-size:1.5rem;">📅</span> Book &amp; manage appointments online</li>
+                        <li style="display:flex; align-items:center; gap:0.75rem; color:#e5e7eb;"><span style="font-size:1.5rem;">💊</span> View your active medications</li>
+                        <li style="display:flex; align-items:center; gap:0.75rem; color:#e5e7eb;"><span style="font-size:1.5rem;">🏥</span> Find nearest clinics &amp; services</li>
+                        <li style="display:flex; align-items:center; gap:0.75rem; color:#e5e7eb;"><span style="font-size:1.5rem;">🩺</span> Access your health records</li>
+                    </ul>
+                    <div style="display:flex; gap:1rem; flex-wrap:wrap;">
+                        <a href="/patient/register" style="background-color:#22c55e; color:#ffffff; font-weight:700; padding:0.75rem 2rem; border-radius:0.75rem; text-decoration:none; display:inline-block;">
+                            Register as Patient
+                        </a>
+                        <a href="/patient/login" style="background-color:#ffffff; color:#111827; font-weight:600; padding:0.75rem 2rem; border-radius:0.75rem; text-decoration:none; display:inline-block;">
+                            Patient Sign In
+                        </a>
+                    </div>
+                </div>
+                <div style="background-color:#1f2937; border:1px solid #374151; border-radius:1rem; padding:2rem;">
+                    <h3 style="font-size:1.25rem; font-weight:700; color:#ffffff; margin-bottom:0.5rem;">Already registered?</h3>
+                    <p style="color:#9ca3af; font-size:0.875rem; margin-bottom:1.5rem;">Sign in to your patient portal to manage your health.</p>
+                    <a href="/patient/login" style="display:block; text-align:center; background-color:#22c55e; color:#ffffff; font-weight:700; padding:0.75rem; border-radius:0.75rem; text-decoration:none; margin-bottom:1rem;">
+                        → Go to Patient Portal
+                    </a>
+                    <div style="border-top:1px solid #374151; padding-top:1rem; text-align:center;">
+                        <p style="color:#6b7280; font-size:0.875rem;">New patient? <a href="/patient/register" style="color:#4ade80; text-decoration:none; font-weight:500;">Create a free account</a></p>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -206,7 +257,9 @@
                     <h3 class="text-lg font-bold mb-4">Quick Links</h3>
                     <ul class="space-y-2 text-gray-400">
                         <li><a href="#about" class="hover:text-white">About Us</a></li>
-                        <li><a href="#emergency" class="hover:text-white">Emergency Services</a></li>
+                        <li><a href="/patient/register" class="hover:text-white">Patient Portal</a></li>
+                        <li><a href="/emergency/create" class="hover:text-white">Emergency Services</a></li>
+                        <li><a href="/find-clinics" class="hover:text-white">Find Clinics</a></li>
                         <li><a href="#login" class="hover:text-white">Staff Login</a></li>
                     </ul>
                 </div>

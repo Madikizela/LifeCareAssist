@@ -1,0 +1,2 @@
+C:/Users/madik/Desktop/LifeCareAssist/mobile_app/android/app/.cxx/debug/6dz5t3z1/x86_64/CMakeFiles/edit_cache.dir
+C:/Users/madik/Desktop/LifeCareAssist/mobile_app/android/app/.cxx/debug/6dz5t3z1/x86_64/CMakeFiles/rebuild_cache.dir

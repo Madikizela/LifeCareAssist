@@ -3,16 +3,19 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Infrastructure.Data;
 using RuralHealthcare.Core.Entities;
+using RuralHealthcare.Services.Interfaces;
 
 namespace RuralHealthcare.Web.Pages.Admin;
 
 public class AdminDashboardModel : PageModel
 {
     private readonly ApplicationDbContext _context;
+    private readonly IDashboardService _dashboardService;
 
-    public AdminDashboardModel(ApplicationDbContext context)
+    public AdminDashboardModel(ApplicationDbContext context, IDashboardService dashboardService)
     {
         _context = context;
+        _dashboardService = dashboardService;
     }
 
     public int TotalPatients { get; set; }

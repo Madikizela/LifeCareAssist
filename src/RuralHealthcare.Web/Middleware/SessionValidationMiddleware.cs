@@ -15,24 +15,36 @@ public class SessionValidationMiddleware
     {
         var path = context.Request.Path.Value?.ToLower() ?? "";
         
-        // Public paths that don't require authentication
-        var publicPaths = new[] { "/", "/index", "/login", "/emergency/create", "/accessdenied", "/logout", "/account/forgotpassword", "/account/resetpassword" };
-        var isPublicPath = publicPaths.Any(p => path == p || path.StartsWith("/css") || path.StartsWith("/js"));
-
-        if (!isPublicPath)
+        // Skip validation for public pages
+        var publicPaths = new[]
         {
-            var userId = context.Session.GetString("UserId");
-            
-            if (string.IsNullOrEmpty(userId))
+            "/", "/login", "/logout", "/emergency/create", "/find-clinics", 
+            "/account/forgotpassword", "/account/resetpassword", "/css/", "/js/", "/images/"
+        };
+
+        if (publicPaths.Any(p => path.StartsWith(p)))
+        {
+            await _next(context);
+            return;
+        }
+
+        // Check if user is logged in
+        var userId = context.Session.GetString("UserId");
+        if (string.IsNullOrEmpty(userId))
+        {
+            context.Response.Redirect("/login");
+            return;
+        }
+
+        // Check role-based access for admin pages
+        if (path.StartsWith("/admin/"))
+        {
+            var userRole = context.Session.GetString("UserRole");
+            if (userRole != "system_admin" && userRole != "clinic_admin")
             {
-                // Not authenticated - redirect to home
-                context.Response.Redirect("/");
+                context.Response.Redirect("/accessdenied");
                 return;
             }
-
-            // Log access for audit trail
-            var userEmail = context.Session.GetString("UserEmail");
-            _logger.LogInformation("User {Email} accessed {Path}", userEmail, path);
         }
 
         await _next(context);

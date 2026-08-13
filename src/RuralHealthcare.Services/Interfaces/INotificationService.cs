@@ -1,3 +1,5 @@
+using RuralHealthcare.Core.Entities;
+
 namespace RuralHealthcare.Services.Interfaces;
 
 public interface INotificationService
@@ -7,4 +9,9 @@ public interface INotificationService
     Task SendMedicationReminderAsync(Guid patientId, Guid medicationId);
     Task SendAppointmentReminderAsync(Guid patientId, Guid appointmentId);
     Task SendEmergencyAlertAsync(Guid emergencyCallId);
+    Task SendWelcomeMessageAsync(Guid patientId);
+    Task SendMissedDoseAlertAsync(Guid patientId, Guid medicationId);
+    Task ScheduleMedicationRemindersAsync(Guid medicationId);
+    Task ScheduleAppointmentReminderAsync(Guid appointmentId);
+    Task<bool> ValidatePhoneNumberAsync(string phoneNumber);
 }

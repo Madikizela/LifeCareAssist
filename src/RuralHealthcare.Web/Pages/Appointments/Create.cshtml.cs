@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using PatientEntity = RuralHealthcare.Core.Entities.Patient;
 
 namespace RuralHealthcare.Web.Pages.Appointments;
 
@@ -18,7 +19,7 @@ public class CreateAppointmentModel : PageModel
     [BindProperty]
     public AppointmentInput Input { get; set; } = new();
     
-    public List<Patient> Patients { get; set; } = new();
+    public List<PatientEntity> Patients { get; set; } = new();
     public List<Clinic> Clinics { get; set; } = new();
 
     public async Task<IActionResult> OnGetAsync(Guid? patientId)

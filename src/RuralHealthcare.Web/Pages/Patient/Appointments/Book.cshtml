@@ -1,0 +1,138 @@
+@page
+@model RuralHealthcare.Web.Pages.Patient.Appointments.BookAppointmentModel
+@{
+    ViewData["Title"] = "Book an Appointment";
+    Layout = "_PatientLayout";
+}
+
+<div class="max-w-2xl mx-auto">
+
+    <!-- Header -->
+    <div class="mb-6">
+        <a href="/patient/dashboard" class="text-sm text-gray-500 hover:text-green-600">← Back to Dashboard</a>
+        <h1 class="text-2xl font-bold text-gray-800 mt-2">📅 Book an Appointment</h1>
+        <p class="text-gray-500 text-sm">Choose a clinic, date and time that works for you.</p>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+    {
+        <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6 rounded-lg">
+            <p class="text-red-700 text-sm">⚠️ @Model.ErrorMessage</p>
+        </div>
+    }
+
+    @if (Model.PatientProfile == null)
+    {
+        <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6">
+            <p class="text-yellow-800 font-medium">⚠️ Your patient profile hasn't been linked yet.</p>
+            <p class="text-yellow-700 text-sm mt-1">Please visit your clinic to have your profile set up, then you can book appointments online.</p>
+        </div>
+    }
+    else
+    {
+        <form method="post" class="space-y-6">
+            @Html.AntiForgeryToken()
+
+            <!-- Clinic Selection -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-base font-semibold text-gray-700 mb-4">🏥 Select Clinic</h2>
+                <div class="grid grid-cols-1 gap-3">
+                    @foreach (var clinic in Model.Clinics)
+                    {
+                        var isSelected = Model.Input.ClinicId == clinic.Id;
+                        <label class="flex items-start gap-4 p-4 border-2 rounded-xl cursor-pointer transition-colors @(isSelected ? "border-green-500 bg-green-50" : "border-gray-200 hover:border-green-300")">
+                            <input type="radio" asp-for="Input.ClinicId" value="@clinic.Id"
+                                   class="mt-1 accent-green-600" required />
+                            <div class="flex-1">
+                                <p class="font-semibold text-gray-800">@clinic.Name</p>
+                                <p class="text-sm text-gray-500">📍 @clinic.Address</p>
+                                @if (!string.IsNullOrEmpty(clinic.OperatingHours))
+                                {
+                                    <p class="text-xs text-gray-400">🕐 @clinic.OperatingHours</p>
+                                }
+                                <div class="flex gap-2 mt-1 flex-wrap">
+                                    @if (clinic.HasAmbulance)
+                                    {
+                                        <span class="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">🚑 Ambulance</span>
+                                    }
+                                    @foreach (var svc in clinic.Services.Take(3))
+                                    {
+                                        <span class="text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">@svc</span>
+                                    }
+                                </div>
+                            </div>
+                        </label>
+                    }
+                </div>
+                <span asp-validation-for="Input.ClinicId" class="text-red-500 text-xs mt-1 block"></span>
+            </div>
+
+            <!-- Appointment Type -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-base font-semibold text-gray-700 mb-4">🩺 Appointment Type</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    @foreach (var type in BookAppointmentModel.AppointmentTypes)
+                    {
+                        var isSelected = Model.Input.AppointmentType == type.Value;
+                        <label class="flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer transition-colors @(isSelected ? "border-green-500 bg-green-50" : "border-gray-200 hover:border-green-300")">
+                            <input type="radio" asp-for="Input.AppointmentType" value="@type.Value" class="accent-green-600" />
+                            <span class="text-sm font-medium text-gray-700">@type.Text</span>
+                        </label>
+                    }
+                </div>
+                <span asp-validation-for="Input.AppointmentType" class="text-red-500 text-xs mt-1 block"></span>
+            </div>
+
+            <!-- Date & Time -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-base font-semibold text-gray-700 mb-4">📆 Date & Time</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Preferred Date *</label>
+                        <input asp-for="Input.ScheduledDate" type="date"
+                               min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")"
+                               max="@DateTime.Today.AddMonths(3).ToString("yyyy-MM-dd")"
+                               class="input" required />
+                        <span asp-validation-for="Input.ScheduledDate" class="text-red-500 text-xs"></span>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Preferred Time *</label>
+                        <select asp-for="Input.ScheduledTime" class="input" required>
+                            @for (int h = 7; h <= 16; h++)
+                            {
+                                foreach (var m in new[] { 0, 30 })
+                                {
+                                    var t = new TimeOnly(h, m);
+                                    <option value="@t.ToString("HH:mm")">@t.ToString("HH:mm")</option>
+                                }
+                            }
+                        </select>
+                        <span asp-validation-for="Input.ScheduledTime" class="text-red-500 text-xs"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-base font-semibold text-gray-700 mb-4">📝 Additional Notes <span class="text-gray-400 font-normal">(optional)</span></h2>
+                <textarea asp-for="Input.Notes" class="input h-24 resize-none"
+                          placeholder="Describe your symptoms or reason for visit..."></textarea>
+            </div>
+
+            <!-- Patient Info Summary -->
+            <div class="bg-green-50 border border-green-200 rounded-xl p-4 text-sm text-green-800">
+                <p class="font-semibold mb-1">📋 Booking for: @Model.PatientProfile.FirstName @Model.PatientProfile.LastName</p>
+                <p class="text-green-700">ID: @Model.PatientProfile.IdNumber · Phone: @Model.PatientProfile.PhoneNumber</p>
+            </div>
+
+            <div class="flex gap-4">
+                <a href="/patient/dashboard" class="flex-1 text-center py-3 border-2 border-gray-300 text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors">
+                    Cancel
+                </a>
+                <button type="submit" class="flex-2 flex-1 bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-8 rounded-xl transition-colors">
+                    Confirm Booking →
+                </button>
+            </div>
+        </form>
+    }
+</div>

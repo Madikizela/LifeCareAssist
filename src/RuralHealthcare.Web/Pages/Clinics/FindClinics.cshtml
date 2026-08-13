@@ -1,0 +1,309 @@
+@page "/find-clinics"
+@model RuralHealthcare.Web.Pages.Clinics.FindClinicsModel
+@{
+    ViewData["Title"] = "Find Nearby Clinics";
+}
+
+@functions {
+    public static string ToTitleCase(string input)
+    {
+        if (string.IsNullOrEmpty(input))
+            return input;
+        
+        return System.Globalization.CultureInfo.CurrentCulture.TextInfo.ToTitleCase(input.ToLower());
+    }
+}
+
+<h1 class="text-3xl font-bold mb-6">Find Nearby Healthcare Facilities</h1>
+
+<div class="card mb-6">
+    <form id="clinicFinderForm" method="get" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <div>
+            <label class="block text-sm font-medium mb-1">Your latitude</label>
+            <input id="lat-input" type="text" name="Latitude" value="@Model.Latitude" class="input w-full" placeholder="e.g. -26.2041" />
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Your longitude</label>
+            <input id="lng-input" type="text" name="Longitude" value="@Model.Longitude" class="input w-full" placeholder="e.g. 28.0473" />
+        </div>
+        <div>
+            <label class="block text-sm font-medium mb-1">Search radius (km)</label>
+            <select name="RadiusKm" class="input w-full">
+                <option value="5" selected="@(Model.RadiusKm == 5)">5 km</option>
+                <option value="10" selected="@(Model.RadiusKm == 10)">10 km</option>
+                <option value="20" selected="@(Model.RadiusKm == 20)">20 km</option>
+                <option value="50" selected="@(Model.RadiusKm == 50)">50 km</option>
+                <option value="100" selected="@(Model.RadiusKm == 100)">100 km</option>
+            </select>
+        </div>
+        <div class="flex gap-2">
+            <button type="button" class="btn bg-blue-100 text-blue-800 hover:bg-blue-200" onclick="useMyLocation()">📍 Use My Location</button>
+            <button type="submit" class="btn btn-primary">🔍 Find Clinics</button>
+        </div>
+    </form>
+    @if (Model.Latitude.HasValue && Model.Longitude.HasValue)
+    {
+        <div class="text-sm text-gray-600 mt-2">
+            Showing healthcare facilities within @Model.RadiusKm km of your location (@Model.Latitude.Value.ToString("F4"), @Model.Longitude.Value.ToString("F4"))
+        </div>
+    }
+</div>
+
+@if (Model.SystemClinics.Any())
+{
+    <div class="mb-8">
+        <h2 class="text-2xl font-bold mb-4 text-green-700">🏥 System Clinics (@Model.SystemClinics.Count)</h2>
+        <div class="grid grid-cols-1 gap-4">
+            @foreach (var clinic in Model.SystemClinics)
+            {
+                <div class="card border-l-4 border-green-500">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h3 class="text-xl font-bold text-green-700">@clinic.Name</h3>
+                            <p class="text-gray-600 mb-2">@clinic.Address</p>
+                            <p class="text-green-600 font-semibold mb-2">📍 @clinic.Distance.ToString("F1") km away</p>
+                            @if (clinic.Services != null && clinic.Services.Any())
+                            {
+                                <div class="mb-2">
+                                    <span class="text-sm font-semibold text-gray-700">Services:</span>
+                                    <div class="flex flex-wrap gap-1 mt-1">
+                                        @foreach (var service in clinic.Services.Take(5))
+                                        {
+                                            <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">@service</span>
+                                        }
+                                        @if (clinic.Services.Count > 5)
+                                        {
+                                            <span class="text-xs text-gray-500">+@(clinic.Services.Count - 5) more</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="flex flex-col gap-2 ml-4">
+                            @if (!string.IsNullOrEmpty(clinic.PhoneNumber))
+                            {
+                                <a href="tel:@clinic.PhoneNumber" class="btn bg-green-600 text-white hover:bg-green-700 text-sm">📞 Call</a>
+                            }
+                            <a href="https://www.google.com/maps/dir/?api=1&destination=@clinic.Latitude,@clinic.Longitude" target="_blank" class="btn bg-blue-600 text-white hover:bg-blue-700 text-sm">🗺️ Directions</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@if (Model.ShowGoogleResults && Model.GooglePlaces.Any())
+{
+    <div class="mb-8">
+        <h2 class="text-2xl font-bold mb-4 text-blue-700">🌍 Nearby Healthcare Facilities (@Model.GooglePlaces.Count)</h2>
+        <p class="text-sm text-gray-600 mb-4">Results from Google Maps - includes hospitals, clinics, pharmacies, and other healthcare providers</p>
+        <div class="grid grid-cols-1 gap-4">
+            @foreach (var place in Model.GooglePlaces)
+            {
+                <div class="card border-l-4 border-blue-500">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <h3 class="text-xl font-bold text-blue-700">@place.Name</h3>
+                            <p class="text-gray-600 mb-2">@place.Address</p>
+                            <p class="text-blue-600 font-semibold mb-2">📍 @place.Distance.ToString("F1") km away</p>
+                            
+                            <div class="flex items-center gap-4 mb-2">
+                                @if (place.Rating.HasValue)
+                                {
+                                    <div class="flex items-center gap-1">
+                                        <span class="text-yellow-500">⭐</span>
+                                        <span class="text-sm font-semibold">@place.Rating.Value.ToString("F1")</span>
+                                        @if (place.UserRatingsTotal.HasValue)
+                                        {
+                                            <span class="text-xs text-gray-500">(@place.UserRatingsTotal reviews)</span>
+                                        }
+                                    </div>
+                                }
+                                @if (place.IsOpenNow)
+                                {
+                                    <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Open Now</span>
+                                }
+                            </div>
+                            
+                            @if (place.Types != null && place.Types.Any())
+                            {
+                                <div class="mb-2">
+                                    <span class="text-sm font-semibold text-gray-700">Type:</span>
+                                    <div class="flex flex-wrap gap-1 mt-1">
+                                        @foreach (var type in place.Types.Take(3))
+                                        {
+                                            <span class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded">@ToTitleCase(type.Replace("_", " "))</span>
+                                        }
+                                        @if (place.Types.Count > 3)
+                                        {
+                                            <span class="text-xs text-gray-500">+@(place.Types.Count - 3) more</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="flex flex-col gap-2 ml-4">
+                            @if (!string.IsNullOrEmpty(place.PhoneNumber))
+                            {
+                                <a href="tel:@place.PhoneNumber" class="btn bg-blue-600 text-white hover:bg-blue-700 text-sm">📞 Call</a>
+                            }
+                            <a href="https://www.google.com/maps/dir/?api=1&destination=@place.Latitude,@place.Longitude" target="_blank" class="btn bg-blue-600 text-white hover:bg-blue-700 text-sm">🗺️ Directions</a>
+                            <a href="https://www.google.com/maps/place/?q=place_id:@place.PlaceId" target="_blank" class="btn bg-gray-600 text-white hover:bg-gray-700 text-sm">ℹ️ Details</a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<div id="externalFacilities" class="mt-6"></div>
+
+@if (!Model.SystemClinics.Any() && (!Model.GooglePlaces.Any() || !Model.ShowGoogleResults) && (!Model.Latitude.HasValue || !Model.Longitude.HasValue))
+{
+    <div class="text-center py-12">
+        <div class="text-6xl mb-4">🏥</div>
+        <h2 class="text-2xl font-bold text-gray-700 mb-4">Find Healthcare Facilities Near You</h2>
+        <p class="text-gray-600 mb-6">Click "Use My Location" or enter your coordinates to find nearby clinics and hospitals.</p>
+        <button type="button" class="btn btn-primary text-lg" onclick="useMyLocation()">📍 Use My Location</button>
+    </div>
+}
+
+@if (!Model.SystemClinics.Any() && (!Model.GooglePlaces.Any() || !Model.ShowGoogleResults) && Model.Latitude.HasValue && Model.Longitude.HasValue)
+{
+    <div class="text-center py-8">
+        <div class="text-4xl mb-4">🔍</div>
+        <h3 class="text-xl font-bold text-gray-700 mb-2">No healthcare facilities found in this area</h3>
+        <p class="text-gray-600 mb-4">Try increasing the search radius or check if you have an internet connection for Google Maps results.</p>
+        <div class="flex justify-center gap-4">
+            <button onclick="document.querySelector('select[name=RadiusKm]').value='50'; document.getElementById('clinicFinderForm').submit();" class="btn bg-blue-600 text-white hover:bg-blue-700">🔍 Search 50km radius</button>
+            <button onclick="document.querySelector('select[name=RadiusKm]').value='100'; document.getElementById('clinicFinderForm').submit();" class="btn bg-purple-600 text-white hover:bg-purple-700">🔍 Search 100km radius</button>
+        </div>
+    </div>
+}
+
+<script>
+    function useMyLocation() {
+        if (!navigator.geolocation) {
+            alert('Geolocation is not supported by your browser');
+            return;
+        }
+        
+        // Show loading state
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '⏳ Getting location...';
+        button.disabled = true;
+        
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            var lat = pos.coords.latitude.toFixed(6);
+            var lng = pos.coords.longitude.toFixed(6);
+            document.getElementById('lat-input').value = lat;
+            document.getElementById('lng-input').value = lng;
+            
+            // Auto-submit the form
+            document.getElementById('clinicFinderForm').submit();
+        }, function (err) {
+            button.innerHTML = originalText;
+            button.disabled = false;
+            alert('Unable to retrieve your location: ' + err.message);
+        }, { 
+            enableHighAccuracy: true, 
+            timeout: 10000, 
+            maximumAge: 300000 // 5 minutes
+        });
+    }
+
+    function haversine(lat1, lon1, lat2, lon2) {
+        var R = 6371;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLon = (lon2 - lon1) * Math.PI / 180;
+        var a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+        var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+    }
+
+    function classifyFacility(tags) {
+        if (!tags) return 'Unknown';
+        var opType = (tags["operator:type"] || '').toLowerCase();
+        var ownership = (tags["ownership"] || '').toLowerCase();
+        var hcPriv = (tags["healthcare:private"] || '').toLowerCase();
+        var operatorName = (tags["operator"] || '').toLowerCase();
+        if (opType === 'government' || opType === 'public' || ownership === 'public') return 'Public';
+        if (opType === 'private' || ownership === 'private' || hcPriv === 'yes') return 'Private';
+        var privateOps = ['mediclinic','netcare','life healthcare','busamed','intercare','lenmed'];
+        for (var i=0;i<privateOps.length;i++){ if (operatorName.includes(privateOps[i])) return 'Private'; }
+        var publicOps = ['department of health','health department','provincial department','district health'];
+        for (var j=0;j<publicOps.length;j++){ if (operatorName.includes(publicOps[j])) return 'Public'; }
+        return 'Unknown';
+    }
+
+    async function fetchExternalFacilities(lat, lng) {
+        var panel = document.getElementById('externalFacilities');
+        if (!panel) return;
+        panel.innerHTML = '<div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded"><div class="text-sm text-gray-700">🔍 Finding additional public facilities nearby...</div></div>';
+        var query = `[out:json];(node(around:10000,${lat},${lng})["amenity"~"hospital|clinic"];way(around:10000,${lat},${lng})["amenity"~"hospital|clinic"];);out center 15;`;
+        
+        async function callOverpass(url){
+            var res = await fetch(url, { method: 'POST', body: query, headers: { 'Content-Type': 'text/plain' } });
+            if (!res.ok) throw new Error('Overpass error');
+            return res.json();
+        }
+        
+        try {
+            var data;
+            try { data = await callOverpass('https://overpass-api.de/api/interpreter'); }
+            catch { data = await callOverpass('https://overpass.kumi.systems/api/interpreter'); }
+            
+            var elements = (data.elements || []).map(function(e){
+                var name = e.tags && (e.tags.name || e.tags["name:en"] || e.tags.amenity) || 'Unknown facility';
+                var pLat = e.lat || (e.center && e.center.lat);
+                var pLng = e.lon || (e.center && e.center.lon);
+                var dist = (pLat && pLng) ? haversine(parseFloat(lat), parseFloat(lng), pLat, pLng) : 9999;
+                var kind = classifyFacility(e.tags);
+                return { name: name, lat: pLat, lng: pLng, dist: dist, kind: kind };
+            }).filter(function(x){ return x.lat && x.lng; }).sort(function(a,b){ return a.dist - b.dist; }).slice(0,10);
+            
+            if (!elements.length) { 
+                panel.innerHTML = '<div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded"><div class="text-sm text-gray-700">No additional public facilities found within 10 km.</div></div>'; 
+                return; 
+            }
+            
+            var items = elements.map(function(x){
+                var mapsQ = `https://www.google.com/maps?q=${x.lat},${x.lng}`;
+                var mapsDir = `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}`;
+                var kindColor = x.kind === 'Public' ? 'bg-green-100 text-green-800' : x.kind === 'Private' ? 'bg-blue-100 text-blue-800' : 'bg-gray-100 text-gray-800';
+                return `<li class="py-3 flex items-center justify-between border-b border-gray-200 last:border-b-0">
+                    <div class="flex-1">
+                        <div class="font-semibold text-gray-800">${x.name}</div>
+                        <div class="text-sm text-gray-600 flex items-center gap-2 mt-1">
+                            <span>📍 ${x.dist.toFixed(1)} km away</span>
+                            <span class="px-2 py-1 rounded text-xs ${kindColor}">${x.kind}</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-2 ml-4">
+                        <a href="${mapsQ}" target="_blank" class="btn btn-secondary text-xs">🗺️ Map</a>
+                        <a href="${mapsDir}" target="_blank" class="btn bg-blue-600 text-white hover:bg-blue-700 text-xs">🧭 Directions</a>
+                    </div>
+                </li>`;
+            }).join('');
+            
+            panel.innerHTML = `<div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                <div class="font-semibold mb-3 text-blue-800">🌍 Additional Public Facilities (${elements.length})</div>
+                <ul class="bg-white rounded border">${items}</ul>
+                <div class="text-xs text-gray-600 mt-3">Source: OpenStreetMap. Data may be incomplete. <a class="underline text-blue-600" href="mailto:support@ruralhealthcare.org.za?subject=Facility%20Correction">Report a correction</a></div>
+            </div>`;
+        } catch (e) {
+            panel.innerHTML = '<div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded"><div class="text-sm text-gray-700">Unable to load additional facilities at the moment. Please try again.</div></div>';
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function(){
+        var initialLat = @(Model.Latitude.HasValue ? Model.Latitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null");
+        var initialLng = @(Model.Longitude.HasValue ? Model.Longitude.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "null");
+        if (initialLat !== null && initialLng !== null) {
+            fetchExternalFacilities(initialLat, initialLng);
+        }
+    });
+</script>

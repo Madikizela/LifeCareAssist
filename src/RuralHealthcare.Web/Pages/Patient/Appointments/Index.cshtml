@@ -1,0 +1,143 @@
+@page
+@model RuralHealthcare.Web.Pages.Patient.Appointments.PatientAppointmentsModel
+@{
+    ViewData["Title"] = "My Appointments";
+    Layout = "_PatientLayout";
+}
+
+<div class="max-w-3xl mx-auto">
+
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-6 flex-wrap gap-4">
+        <div>
+            <a href="/patient/dashboard" class="text-sm text-gray-500 hover:text-green-600">← Dashboard</a>
+            <h1 class="text-2xl font-bold text-gray-800 mt-1">📅 My Appointments</h1>
+        </div>
+        <a href="/patient/appointments/book" class="bg-green-600 hover:bg-green-700 text-white font-semibold px-5 py-2 rounded-xl transition-colors">
+            + Book New
+        </a>
+    </div>
+
+    @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+    {
+        <div class="bg-green-50 border-l-4 border-green-500 p-4 mb-6 rounded-lg">
+            <p class="text-green-700 font-medium">@Model.SuccessMessage</p>
+        </div>
+    }
+
+    @if (Model.PatientProfile == null)
+    {
+        <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6 text-center">
+            <p class="text-yellow-800">⚠️ Patient profile not linked. Please visit your clinic.</p>
+        </div>
+    }
+    else
+    {
+        <!-- Upcoming -->
+        <div class="bg-white rounded-xl shadow p-6 mb-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">🟢 Upcoming Appointments</h2>
+
+            @if (!Model.UpcomingAppointments.Any())
+            {
+                <div class="text-center py-10 text-gray-400">
+                    <p class="text-5xl mb-3">📭</p>
+                    <p class="font-medium">No upcoming appointments</p>
+                    <a href="/patient/appointments/book" class="mt-3 inline-block text-sm text-green-600 hover:underline font-medium">Book one now →</a>
+                </div>
+            }
+            else
+            {
+                <div class="space-y-3">
+                    @foreach (var appt in Model.UpcomingAppointments)
+                    {
+                        var daysUntil = (appt.ScheduledDateTime.Date - DateTime.Today).Days;
+                        var urgencyClass = daysUntil == 0 ? "bg-orange-50 border-orange-200" : "bg-green-50 border-green-100";
+                        <div class="flex items-center justify-between p-4 rounded-xl border @urgencyClass gap-4 flex-wrap">
+                            <div class="flex items-center gap-4">
+                                <div class="text-center bg-white rounded-xl px-3 py-2 shadow-sm min-w-[56px]">
+                                    <p class="text-xs text-gray-500 uppercase">@appt.ScheduledDateTime.ToString("MMM")</p>
+                                    <p class="text-2xl font-bold text-green-700 leading-tight">@appt.ScheduledDateTime.Day</p>
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-gray-800 capitalize">@appt.AppointmentType.Replace("_", " ")</p>
+                                    <p class="text-sm text-gray-500">🏥 @(appt.Clinic?.Name ?? "Clinic TBC")</p>
+                                    <p class="text-sm text-gray-500">🕐 @appt.ScheduledDateTime.ToString("HH:mm")</p>
+                                    @if (!string.IsNullOrEmpty(appt.Notes))
+                                    {
+                                        <p class="text-xs text-gray-400 mt-1 italic">"@appt.Notes"</p>
+                                    }
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                @if (daysUntil == 0)
+                                {
+                                    <span class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full font-medium">Today</span>
+                                }
+                                else if (daysUntil == 1)
+                                {
+                                    <span class="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full font-medium">Tomorrow</span>
+                                }
+                                else
+                                {
+                                    <span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full font-medium">In @daysUntil days</span>
+                                }
+
+                                @if (appt.ScheduledDateTime > DateTime.Now.AddHours(2))
+                                {
+                                    <form method="post" asp-page-handler="Cancel" asp-route-id="@appt.Id"
+                                          onsubmit="return confirm('Are you sure you want to cancel this appointment?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="text-xs text-red-500 hover:text-red-700 border border-red-200 px-3 py-1 rounded-lg hover:bg-red-50 transition-colors">
+                                            Cancel
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <!-- Past Appointments -->
+        <div class="bg-white rounded-xl shadow p-6">
+            <h2 class="text-lg font-bold text-gray-800 mb-4">📋 Past Appointments</h2>
+
+            @if (!Model.PastAppointments.Any())
+            {
+                <p class="text-gray-400 text-center py-6">No past appointments on record.</p>
+            }
+            else
+            {
+                <div class="space-y-2">
+                    @foreach (var appt in Model.PastAppointments)
+                    {
+                        var statusColor = appt.Status switch
+                        {
+                            "completed" => "bg-green-100 text-green-700",
+                            "missed"    => "bg-red-100 text-red-700",
+                            "cancelled" => "bg-gray-100 text-gray-600",
+                            _           => "bg-blue-100 text-blue-700"
+                        };
+                        var statusIcon = appt.Status switch
+                        {
+                            "completed" => "✅",
+                            "missed"    => "❌",
+                            "cancelled" => "🚫",
+                            _           => "📋"
+                        };
+                        <div class="flex items-center justify-between p-4 rounded-xl bg-gray-50 border border-gray-100 gap-4 flex-wrap">
+                            <div>
+                                <p class="font-medium text-gray-700 capitalize">@appt.AppointmentType.Replace("_", " ")</p>
+                                <p class="text-sm text-gray-500">@(appt.Clinic?.Name ?? "Clinic") · @appt.ScheduledDateTime.ToString("dd MMM yyyy, HH:mm")</p>
+                            </div>
+                            <span class="text-xs px-3 py-1 rounded-full font-medium @statusColor">
+                                @statusIcon @appt.Status.ToUpper()
+                            </span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>

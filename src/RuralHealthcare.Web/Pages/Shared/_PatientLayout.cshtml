@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - LifeCare Assist</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="bg-gray-50">
+
+<!-- Top Nav -->
+<nav class="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6">
+        <div class="flex justify-between items-center h-16">
+            <a href="/patient/dashboard" class="flex items-center gap-2 text-xl font-bold text-green-700">
+                🏥 <span>LifeCare Assist</span>
+            </a>
+
+            <!-- Desktop nav -->
+            <div class="hidden md:flex items-center gap-6 text-sm font-medium">
+                <a href="/patient/dashboard" class="text-gray-600 hover:text-green-700 transition-colors">Dashboard</a>
+                <a href="/patient/appointments" class="text-gray-600 hover:text-green-700 transition-colors">Appointments</a>
+                <a href="/patient/medications" class="text-gray-600 hover:text-green-700 transition-colors">Medications</a>
+                <a href="/patient/profile" class="text-gray-600 hover:text-green-700 transition-colors">My Profile</a>
+                <a href="/find-clinics" class="text-gray-600 hover:text-green-700 transition-colors">Find Clinics</a>
+                <a href="/emergency/create" class="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded-lg transition-colors">🚑 Emergency</a>
+                <a href="/logout" class="text-gray-400 hover:text-red-600 transition-colors text-xs">Logout</a>
+            </div>
+
+            <!-- Mobile menu button -->
+            <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Mobile nav -->
+        <div id="mobileMenu" class="hidden md:hidden pb-4 space-y-1">
+            <a href="/patient/dashboard" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">Dashboard</a>
+            <a href="/patient/appointments" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">Appointments</a>
+            <a href="/patient/medications" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">Medications</a>
+            <a href="/patient/profile" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">My Profile</a>
+            <a href="/find-clinics" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">Find Clinics</a>
+            <a href="/emergency/create" class="block px-3 py-2 rounded-lg bg-red-600 text-white">🚑 Emergency</a>
+            <a href="/logout" class="block px-3 py-2 rounded-lg text-red-500 hover:bg-red-50">Logout</a>
+        </div>
+    </div>
+</nav>
+
+<main class="max-w-5xl mx-auto px-4 sm:px-6 py-8">
+    @RenderBody()
+</main>
+
+<footer class="bg-white border-t mt-16 py-6 text-center text-sm text-gray-400">
+    <p>&copy; 2024 LifeCare Assist · Serving South African Communities</p>
+</footer>
+
+<script>
+    document.getElementById('mobileMenuBtn').addEventListener('click', function () {
+        const menu = document.getElementById('mobileMenu');
+        menu.classList.toggle('hidden');
+    });
+</script>
+
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

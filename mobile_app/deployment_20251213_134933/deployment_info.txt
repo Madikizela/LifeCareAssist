@@ -1,0 +1,19 @@
+﻿Rural Healthcare Mobile App - Android Deployment
+================================================
+
+Build Date: 12/13/2025 13:49:34
+Version: 1.0.0 (1)
+Build Type: release
+Flutter Version: Flutter 3.27.4 ΓÇó channel stable ΓÇó https://github.com/flutter/flutter.git
+
+Files included:
+- app-release.apk (for direct installation)
+- app-release.aab (for Google Play Store)
+
+Installation Instructions:
+1. For direct installation: Install app-release.apk on Android device
+2. For Play Store: Upload app-release.aab to Google Play Console
+
+Notes:
+- Ensure device has "Install from unknown sources" enabled for APK
+- App Bundle is recommended for Play Store distribution

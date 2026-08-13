@@ -10,6 +10,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorPages();
 builder.Services.AddControllersWithViews();
 
+// Add CORS for API access
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
 // Session for authentication with security settings
 builder.Services.AddSession(options =>
 {
@@ -26,22 +37,28 @@ builder.Services.AddAntiforgery(options =>
     options.HeaderName = "X-CSRF-TOKEN";
 });
 
-// Database - Use SQLite for development, PostgreSQL for production
+// Database - PostgreSQL for production mindset
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    if (builder.Environment.IsDevelopment())
-    {
-        options.UseSqlite("Data Source=ruralhealthcare.db");
-    }
-    else
-    {
-        options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"));
-    }
+    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+    options.UseNpgsql(connectionString);
 });
+
+// Configure Npgsql for dynamic JSON serialization
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+Npgsql.NpgsqlConnection.GlobalTypeMapper.EnableDynamicJson();
 
 // Application services
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+builder.Services.AddScoped<IReportService, ReportService>();
+builder.Services.AddScoped<ISearchService, SearchService>();
+builder.Services.AddScoped<IGooglePlacesService, GooglePlacesService>();
+
+// Add HttpClient for external API calls
+builder.Services.AddHttpClient();
 
 // Background services
 builder.Services.AddHostedService<AppointmentReminderService>();
@@ -55,7 +72,7 @@ using (var scope = app.Services.CreateScope())
     try
     {
         var context = services.GetRequiredService<ApplicationDbContext>();
-        DbInitializer.Initialize(context);
+        await DbInitializer.Initialize(context);
     }
     catch (Exception ex)
     {
@@ -90,6 +107,7 @@ app.Use(async (context, next) =>
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseCors("AllowAll");
 app.UseSession();
 
 // Custom session validation middleware
@@ -97,7 +115,13 @@ app.UseSessionValidation();
 
 app.UseAuthorization();
 
+// Map API controllers with explicit routing
+app.MapControllers();
+
+// Map Razor Pages
 app.MapRazorPages();
+
+// Map default MVC route (this should come last)
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

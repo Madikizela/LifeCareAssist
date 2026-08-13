@@ -1,0 +1,232 @@
+@page
+@model RuralHealthcare.Web.Pages.Patient.PatientDashboardModel
+@{
+    ViewData["Title"] = "My Health Dashboard";
+    Layout = "_PatientLayout";
+}
+
+<!-- Welcome Banner -->
+<div class="bg-gradient-to-r from-green-600 to-teal-600 rounded-2xl p-6 mb-8 text-white">
+    <div class="flex items-center justify-between flex-wrap gap-4">
+        <div>
+            <h1 class="text-2xl font-bold">👋 Welcome, @Model.UserName.Split(' ')[0]</h1>
+            <p class="text-green-100 mt-1">Here's your health summary</p>
+        </div>
+        <a href="/patient/appointments/book" class="bg-white text-green-700 font-semibold px-5 py-2 rounded-xl hover:bg-green-50 transition-colors">
+            + Book Appointment
+        </a>
+    </div>
+</div>
+
+@if (Model.PatientProfile == null)
+{
+    <div class="bg-yellow-50 border border-yellow-200 rounded-xl p-6 text-center">
+        <p class="text-yellow-800 font-medium">⚠️ Your patient profile hasn't been set up yet.</p>
+        <p class="text-yellow-700 text-sm mt-1">Please contact your clinic to link your account to your patient record.</p>
+    </div>
+}
+else
+{
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div class="bg-white rounded-xl shadow p-4 text-center">
+            <p class="text-3xl font-bold text-green-600">@Model.UpcomingAppointments.Count</p>
+            <p class="text-gray-500 text-sm mt-1">Upcoming Appointments</p>
+        </div>
+        <div class="bg-white rounded-xl shadow p-4 text-center">
+            <p class="text-3xl font-bold text-blue-600">@Model.Medications.Count</p>
+            <p class="text-gray-500 text-sm mt-1">Active Medications</p>
+        </div>
+        <div class="bg-white rounded-xl shadow p-4 text-center">
+            <p class="text-3xl font-bold text-purple-600">@Model.PatientProfile.ChronicConditions.Count</p>
+            <p class="text-gray-500 text-sm mt-1">Chronic Conditions</p>
+        </div>
+        <div class="bg-white rounded-xl shadow p-4 text-center">
+            <p class="text-3xl font-bold text-orange-500">@Model.PastAppointments.Count</p>
+            <p class="text-gray-500 text-sm mt-1">Past Visits</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Left column -->
+        <div class="lg:col-span-2 space-y-6">
+
+            <!-- Upcoming Appointments -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-bold text-gray-800">📅 Upcoming Appointments</h2>
+                    <a href="/patient/appointments" class="text-sm text-green-600 hover:underline">View all</a>
+                </div>
+
+                @if (!Model.UpcomingAppointments.Any())
+                {
+                    <div class="text-center py-8 text-gray-400">
+                        <p class="text-4xl mb-2">📭</p>
+                        <p>No upcoming appointments</p>
+                        <a href="/patient/appointments/book" class="mt-3 inline-block text-sm text-green-600 hover:underline">Book one now →</a>
+                    </div>
+                }
+                else
+                {
+                    <div class="space-y-3">
+                        @foreach (var appt in Model.UpcomingAppointments)
+                        {
+                            <div class="flex items-center justify-between p-4 bg-green-50 rounded-xl border border-green-100">
+                                <div>
+                                    <p class="font-semibold text-gray-800 capitalize">@appt.AppointmentType.Replace("_", " ")</p>
+                                    <p class="text-sm text-gray-500">@appt.Clinic?.Name ?? "Clinic TBC"</p>
+                                    @if (!string.IsNullOrEmpty(appt.Notes))
+                                    {
+                                        <p class="text-xs text-gray-400 mt-1">@appt.Notes</p>
+                                    }
+                                </div>
+                                <div class="text-right">
+                                    <p class="font-semibold text-green-700">@appt.ScheduledDateTime.ToString("dd MMM")</p>
+                                    <p class="text-sm text-gray-500">@appt.ScheduledDateTime.ToString("HH:mm")</p>
+                                    <form method="post" action="/patient/appointments/cancel/@appt.Id" class="mt-1"
+                                          onsubmit="return confirm('Cancel this appointment?')">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="text-xs text-red-500 hover:underline">Cancel</button>
+                                    </form>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+            <!-- Active Medications -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-lg font-bold text-gray-800 mb-4">💊 Active Medications</h2>
+                @if (!Model.Medications.Any())
+                {
+                    <p class="text-gray-400 text-center py-4">No active medications on record.</p>
+                }
+                else
+                {
+                    <div class="space-y-3">
+                        @foreach (var med in Model.Medications)
+                        {
+                            <div class="flex items-start justify-between p-4 bg-blue-50 rounded-xl border border-blue-100">
+                                <div>
+                                    <p class="font-semibold text-gray-800">@med.Name</p>
+                                    <p class="text-sm text-gray-600">@med.Dosage · @med.Frequency.Replace("_", " ")</p>
+                                    @if (!string.IsNullOrEmpty(med.Instructions))
+                                    {
+                                        <p class="text-xs text-gray-400 mt-1">@med.Instructions</p>
+                                    }
+                                </div>
+                                <span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full font-medium">Active</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+
+        </div>
+
+        <!-- Right column -->
+        <div class="space-y-6">
+
+            <!-- Profile Card -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-lg font-bold text-gray-800 mb-4">👤 My Profile</h2>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Name</span>
+                        <span class="font-medium text-gray-800">@Model.PatientProfile.FirstName @Model.PatientProfile.LastName</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">ID Number</span>
+                        <span class="font-medium text-gray-800">@Model.PatientProfile.IdNumber</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Phone</span>
+                        <span class="font-medium text-gray-800">@Model.PatientProfile.PhoneNumber</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Blood Type</span>
+                        <span class="font-medium text-gray-800">@(Model.PatientProfile.BloodType ?? "Unknown")</span>
+                    </div>
+                </div>
+                <a href="/patient/profile" class="mt-4 block text-center text-sm text-green-600 hover:underline">Edit profile →</a>
+            </div>
+
+            <!-- Clinic Card -->
+            @if (Model.AssignedClinic != null)
+            {
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4">🏥 My Clinic</h2>
+                    <p class="font-semibold text-gray-800">@Model.AssignedClinic.Name</p>
+                    <p class="text-sm text-gray-500 mt-1">@Model.AssignedClinic.Address</p>
+                    <p class="text-sm text-gray-500">📞 @Model.AssignedClinic.PhoneNumber</p>
+                    @if (!string.IsNullOrEmpty(Model.AssignedClinic.OperatingHours))
+                    {
+                        <p class="text-sm text-gray-500">🕐 @Model.AssignedClinic.OperatingHours</p>
+                    }
+                    @if (Model.AssignedClinic.HasAmbulance)
+                    {
+                        <span class="mt-2 inline-block text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full">🚑 Ambulance Available</span>
+                    }
+                </div>
+            }
+
+            <!-- Health Info -->
+            @if (Model.PatientProfile.ChronicConditions.Any() || Model.PatientProfile.Allergies.Any())
+            {
+                <div class="bg-white rounded-xl shadow p-6">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4">🩺 Health Info</h2>
+                    @if (Model.PatientProfile.ChronicConditions.Any())
+                    {
+                        <p class="text-xs font-semibold text-gray-500 uppercase mb-2">Chronic Conditions</p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            @foreach (var c in Model.PatientProfile.ChronicConditions)
+                            {
+                                <span class="text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full">@c</span>
+                            }
+                        </div>
+                    }
+                    @if (Model.PatientProfile.Allergies.Any())
+                    {
+                        <p class="text-xs font-semibold text-gray-500 uppercase mb-2">Allergies</p>
+                        <div class="flex flex-wrap gap-2">
+                            @foreach (var a in Model.PatientProfile.Allergies)
+                            {
+                                <span class="text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full">@a</span>
+                            }
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-xl shadow p-6">
+                <h2 class="text-lg font-bold text-gray-800 mb-4">⚡ Quick Actions</h2>
+                <div class="space-y-2">
+                    <a href="/patient/appointments/book" class="flex items-center gap-3 p-3 rounded-lg hover:bg-green-50 transition-colors">
+                        <span class="text-xl">📅</span>
+                        <span class="text-sm font-medium text-gray-700">Book Appointment</span>
+                    </a>
+                    <a href="/patient/appointments" class="flex items-center gap-3 p-3 rounded-lg hover:bg-blue-50 transition-colors">
+                        <span class="text-xl">📋</span>
+                        <span class="text-sm font-medium text-gray-700">My Appointments</span>
+                    </a>
+                    <a href="/patient/medications" class="flex items-center gap-3 p-3 rounded-lg hover:bg-purple-50 transition-colors">
+                        <span class="text-xl">💊</span>
+                        <span class="text-sm font-medium text-gray-700">My Medications</span>
+                    </a>
+                    <a href="/find-clinics" class="flex items-center gap-3 p-3 rounded-lg hover:bg-purple-50 transition-colors">
+                        <span class="text-xl">🗺️</span>
+                        <span class="text-sm font-medium text-gray-700">Find Nearby Clinics</span>
+                    </a>
+                    <a href="/emergency/create" class="flex items-center gap-3 p-3 rounded-lg hover:bg-red-50 transition-colors">
+                        <span class="text-xl">🚑</span>
+                        <span class="text-sm font-medium text-gray-700 text-red-600">Emergency Call</span>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+}

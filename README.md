@@ -33,16 +33,17 @@ Improve healthcare access and medication adherence in rural South Africa through
 
 ## 🛠️ Tech Stack
 
-- **Backend**: ASP.NET Core 8.0
+- **Backend**: ASP.NET Core 9.0
 - **Frontend**: Razor Pages + Tailwind CSS
-- **Database**: PostgreSQL 14+
+- **Database**: PostgreSQL 14+ (Production)
 - **SMS/Voice**: Clickatell/Twilio integration ready
+- **Email**: SMTP (Gmail, SendGrid, Custom)
 - **Deployment**: Azure, Docker, or Linux VPS
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- .NET 8.0 SDK
+- .NET 9.0 SDK
 - PostgreSQL 14+
 - Node.js 18+
 

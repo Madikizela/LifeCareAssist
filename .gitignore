@@ -9,9 +9,7 @@ obj/
 .vscode/
 
 ## Database
-*.db
-*.db-shm
-*.db-wal
+# No local database files - using PostgreSQL server
 
 ## Node
 node_modules/
