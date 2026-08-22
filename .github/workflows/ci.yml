@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  # ── .NET build + test ──────────────────────────────────────────────────────
+  dotnet:
+    name: .NET Build & Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB:       lifecareassist_test
+          POSTGRES_USER:     testuser
+          POSTGRES_PASSWORD: testpassword
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U testuser -d lifecareassist_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      ASPNETCORE_ENVIRONMENT: Testing
+      ConnectionStrings__DefaultConnection: >-
+        Host=localhost;Port=5432;Database=lifecareassist_test;
+        Username=testuser;Password=testpassword;Ssl Mode=Disable
+      # Minimal JWT config for tests
+      Jwt__Secret: "ci-test-secret-min-32-characters-padding"
+      Jwt__Issuer: "LifeCareAssist"
+      Jwt__Audience: "LifeCareAssistMobile"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore src/RuralHealthcare.Web/RuralHealthcare.Web.csproj
+
+      - name: Build (no warnings as errors in CI)
+        run: >
+          dotnet build src/RuralHealthcare.Web/RuralHealthcare.Web.csproj
+          --configuration Release --no-restore
+
+      - name: Run tests
+        run: |
+          # Run all test projects if they exist, otherwise skip gracefully
+          TEST_PROJECTS=$(find . -name "*.Tests.csproj" -o -name "*Tests.csproj" 2>/dev/null || true)
+          if [ -z "$TEST_PROJECTS" ]; then
+            echo "No test projects found — skipping test step."
+          else
+            dotnet test --configuration Release --no-build --verbosity normal
+          fi
+
+  # ── Python / Flask linting ──────────────────────────────────────────────────
+  python:
+    name: Python Lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install linting tools
+        run: pip install flake8
+
+      - name: Lint semantic_remedy_service
+        run: |
+          flake8 semantic_remedy_service/ \
+            --max-line-length=120 \
+            --ignore=E501,W503 \
+            --exclude=__pycache__
+
+  # ── Flutter analysis ────────────────────────────────────────────────────────
+  flutter:
+    name: Flutter Analyze
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.x"
+          channel: stable
+          cache: true
+
+      - name: Get packages
+        working-directory: mobile_app
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: mobile_app
+        run: flutter analyze --no-fatal-infos

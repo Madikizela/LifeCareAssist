@@ -1,0 +1,22 @@
+# Semantic Remedy microservice (Python / Flask)
+FROM python:3.12-slim AS runtime
+
+# Create non-root user
+RUN addgroup --gid 1001 appgroup && \
+    adduser --uid 1001 --gid 1001 --disabled-password --gecos "" appuser
+
+WORKDIR /app
+
+# Install dependencies before copying source (cache layer)
+COPY semantic_remedy_service/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY --chown=appuser:appgroup semantic_remedy_service/ .
+
+USER appuser
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5001/health')" || exit 1
+
+EXPOSE 5001
+CMD ["python", "app.py"]

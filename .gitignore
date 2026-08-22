@@ -15,11 +15,18 @@ obj/
 node_modules/
 package-lock.json
 
-## Environment
+## Environment — NEVER commit secrets
+.env
+.env.local
+*.env.local
 appsettings.Development.json
 appsettings.Local.json
-.env
-*.env.local
+appsettings.Production.json
+
+## SQLite dev leftover
+*.db
+*.db-shm
+*.db-wal
 
 ## Build
 dist/

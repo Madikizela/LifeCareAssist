@@ -2,17 +2,119 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
 import 'storage_service.dart';
 import 'connectivity_service.dart';
 import 'google_places_service.dart';
+import 'token_service.dart';
 
 class ApiService {
-  // Change this to your actual API URL
-  static const String baseUrl = 'http://192.168.0.62:5000/api';
+  /// Base URL is read from --dart-define=API_BASE_URL at build time.
+  /// Falls back to emulator localhost in debug, production URL in release.
+  static String get baseUrl => ApiConfig.apiBaseUrl;
 
   final StorageService _storageService = StorageService();
   final ConnectivityService _connectivityService = ConnectivityService();
   final GooglePlacesService _googlePlacesService = GooglePlacesService();
+  final TokenService _tokenService = TokenService();
+
+  // Prevent concurrent refresh races
+  bool _isRefreshing = false;
+
+  // ── Auth helpers ──────────────────────────────────────────────────────────
+
+  /// Returns authenticated headers, proactively refreshing the access token
+  /// if it is expired or within 60 seconds of expiry.
+  Future<Map<String, String>> _authHeaders({String? explicitToken}) async {
+    final headers = <String, String>{'Content-Type': 'application/json'};
+
+    if (explicitToken != null) {
+      headers['Authorization'] = 'Bearer $explicitToken';
+      return headers;
+    }
+
+    // Proactive refresh
+    if (await _tokenService.isAccessTokenExpiredOrMissing()) {
+      await _tryRefreshTokens();
+    }
+
+    final token = await _tokenService.getAccessToken();
+    if (token != null && token.isNotEmpty) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
+    return headers;
+  }
+
+  /// Silently attempts a token refresh. On failure clears stored tokens so
+  /// the app routes the user back to the login screen.
+  Future<bool> _tryRefreshTokens() async {
+    if (_isRefreshing) {
+      // Wait briefly and let the in-flight refresh complete
+      await Future.delayed(const Duration(milliseconds: 300));
+      return !(await _tokenService.isAccessTokenExpiredOrMissing());
+    }
+
+    _isRefreshing = true;
+    try {
+      final accessToken = await _tokenService.getAccessToken();
+      final refreshToken = await _tokenService.getRefreshToken();
+
+      if (refreshToken == null || refreshToken.isEmpty) {
+        await _tokenService.clearTokens();
+        return false;
+      }
+
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/auth/refresh'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'accessToken': accessToken ?? '',
+              'refreshToken': refreshToken,
+            }),
+          )
+          .timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        await _tokenService.saveTokens(
+          accessToken: data['accessToken'] as String,
+          refreshToken: data['refreshToken'] as String,
+        );
+        return true;
+      } else {
+        // Refresh token rejected — force logout
+        await _tokenService.clearTokens();
+        return false;
+      }
+    } on Exception {
+      return false;
+    } finally {
+      _isRefreshing = false;
+    }
+  }
+
+  /// Sends an authenticated request and retries once after a 401 by
+  /// attempting a token refresh — handles race conditions where the server
+  /// rejects a token that was technically still valid on the client.
+  Future<http.Response> _authedRequest(
+    Future<http.Response> Function(Map<String, String> headers) request, {
+    String? explicitToken,
+  }) async {
+    var headers = await _authHeaders(explicitToken: explicitToken);
+    var response = await request(headers);
+
+    if (response.statusCode == 401 && explicitToken == null) {
+      final refreshed = await _tryRefreshTokens();
+      if (refreshed) {
+        headers = await _authHeaders();
+        response = await request(headers);
+      }
+    }
+
+    return response;
+  }
 
   Future<Map<String, dynamic>> login(String email, String password) async {
     try {
@@ -25,9 +127,18 @@ class ApiService {
           .timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
-        return jsonDecode(response.body);
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        // Persist tokens so all subsequent requests are authenticated
+        await _tokenService.saveTokens(
+          accessToken: data['accessToken'] as String,
+          refreshToken: data['refreshToken'] as String,
+        );
+        return data;
+      } else if (response.statusCode == 429) {
+        throw Exception('Account locked. Please try again in 15 minutes.');
       } else {
-        throw Exception('Login failed: ${response.body}');
+        final body = jsonDecode(response.body) as Map<String, dynamic>?;
+        throw Exception(body?['message'] ?? 'Login failed');
       }
     } on TimeoutException {
       throw Exception(
@@ -45,35 +156,26 @@ class ApiService {
           queryParameters: search != null ? {'search': search} : null,
         );
 
-        final response = await http.get(
-          uri,
-          headers: _getHeaders(token),
+        final response = await _authedRequest(
+          (headers) => http.get(uri, headers: headers),
+          explicitToken: token,
         );
 
         if (response.statusCode == 200) {
           final patients = jsonDecode(response.body) as List<dynamic>;
-          // Cache the data for offline use
           await _storageService.cachePatients(patients);
           return patients;
         } else {
           throw Exception('Failed to load patients');
         }
       } else {
-        // Return cached data when offline
         final cachedPatients = await _storageService.getCachedPatients();
-        if (cachedPatients != null) {
-          return cachedPatients;
-        } else {
-          throw Exception(
-              'No internet connection and no cached data available');
-        }
+        if (cachedPatients != null) return cachedPatients;
+        throw Exception('No internet connection and no cached data available');
       }
     } catch (e) {
-      // Fallback to cached data on any error
       final cachedPatients = await _storageService.getCachedPatients();
-      if (cachedPatients != null) {
-        return cachedPatients;
-      }
+      if (cachedPatients != null) return cachedPatients;
       rethrow;
     }
   }
@@ -1058,7 +1160,15 @@ class ApiService {
           )
           .timeout(const Duration(seconds: 10));
       if (response.statusCode == 200 || response.statusCode == 201) {
-        return jsonDecode(response.body);
+        final result = jsonDecode(response.body) as Map<String, dynamic>;
+        // Save tokens so the user is immediately authenticated after registration
+        if (result.containsKey('accessToken')) {
+          await _tokenService.saveTokens(
+            accessToken: result['accessToken'] as String,
+            refreshToken: result['refreshToken'] as String,
+          );
+        }
+        return result;
       }
       final body = jsonDecode(response.body);
       throw Exception(body['message'] ?? 'Registration failed');
@@ -1229,4 +1339,26 @@ class ApiService {
     }
     return headers;
   }
+
+  // ── Logout ───────────────────────────────────────────────────────────────
+
+  /// Calls the server logout endpoint (revokes refresh token) and clears
+  /// locally stored tokens regardless of the server response.
+  Future<void> logout() async {
+    try {
+      final headers = await _authHeaders();
+      await http
+          .post(Uri.parse('$baseUrl/auth/logout'), headers: headers)
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Best-effort — always clear local tokens
+    }
+    await _tokenService.clearTokens();
+  }
+
+  /// Expose token state so auth services can check whether the user is
+  /// still considered logged in without triggering a network call.
+  Future<bool> hasValidSession() async =>
+      !(await _tokenService.isAccessTokenExpiredOrMissing()) ||
+      (await _tokenService.getRefreshToken() != null);
 }

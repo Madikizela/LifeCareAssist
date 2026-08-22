@@ -1,0 +1,77 @@
+services:
+
+  # ── PostgreSQL ───────────────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB:-lifecareassist}
+      POSTGRES_USER:     ${POSTGRES_USER:-lcaapp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-lcaapp} -d ${POSTGRES_DB:-lifecareassist}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # DB is NOT exposed to host in production. Remove the ports block if you
+    # don't need direct access during development.
+    ports:
+      - "5432:5432"
+    networks:
+      - backend
+
+  # ── ASP.NET Core API + Web Admin ─────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT:          ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_URLS:                 http://+:5000
+      ConnectionStrings__DefaultConnection: >-
+        Host=db;Port=5432;Database=${POSTGRES_DB:-lifecareassist};
+        Username=${POSTGRES_USER:-lcaapp};Password=${POSTGRES_PASSWORD:?};
+        Ssl Mode=Disable
+      Jwt__Secret:                     ${JWT_SECRET:?JWT_SECRET must be set}
+      Jwt__Issuer:                     ${JWT_ISSUER:-LifeCareAssist}
+      Jwt__Audience:                   ${JWT_AUDIENCE:-LifeCareAssistMobile}
+      Jwt__AccessTokenExpiryMinutes:   ${JWT_ACCESS_EXPIRY_MINUTES:-15}
+      Jwt__RefreshTokenExpiryDays:     ${JWT_REFRESH_EXPIRY_DAYS:-30}
+      Cors__AllowedOrigins__0:         ${CORS_ORIGIN_0:-}
+      Cors__AllowedOrigins__1:         ${CORS_ORIGIN_1:-}
+      EmailProvider__SmtpPassword:     ${SMTP_PASSWORD:-}
+      EmailProvider__SmtpUsername:     ${SMTP_USERNAME:-}
+      SmsProvider__ApiKey:             ${SMS_API_KEY:-}
+      GoogleMaps__ApiKey:              ${GOOGLE_MAPS_API_KEY:-}
+      App__PublicBaseUrl:              ${APP_PUBLIC_URL:-http://localhost:5000}
+    ports:
+      - "5000:5000"
+    networks:
+      - backend
+      - frontend
+
+  # ── Semantic Remedy microservice ─────────────────────────────────────────────
+  remedy:
+    build:
+      context: .
+      dockerfile: Dockerfile.remedy
+    restart: unless-stopped
+    networks:
+      - backend
+    # Not exposed to the internet — only reachable by the api service
+    expose:
+      - "5001"
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+    internal: true   # DB and remedy are not internet-reachable
+  frontend:

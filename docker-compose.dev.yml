@@ -1,0 +1,39 @@
+# Development overrides — relaxes production constraints for local work.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+services:
+
+  db:
+    ports:
+      - "5432:5432"
+    networks:
+      backend:
+        aliases: [db]
+
+  api:
+    build:
+      target: build     # stay on SDK image so you get hot-reload tooling
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: >-
+        Host=db;Port=5432;Database=lifecareassist_dev;
+        Username=lcaapp;Password=devpassword;Ssl Mode=Disable
+      Jwt__Secret: "dev-secret-min-32-chars-please-change-this"
+    volumes:
+      - ./src:/src      # mount source for dotnet watch
+    command: >
+      dotnet watch run
+      --project src/RuralHealthcare.Web/RuralHealthcare.Web.csproj
+    networks:
+      - backend
+      - frontend
+
+  remedy:
+    environment:
+      FLASK_ENV: development
+      FLASK_DEBUG: "1"
+    networks:
+      - backend
+
+networks:
+  backend:
+  frontend:
