@@ -1,0 +1,98 @@
+@page
+@model StockForecastIndexModel
+@{
+    ViewData["Title"] = "Stock Forecast";
+}
+
+<div style="font-family:'Inter',sans-serif">
+
+<div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+    <div>
+        <h1 class="text-2xl font-bold text-gray-900">Medication Stock Forecast</h1>
+        <p class="text-sm text-gray-500 mt-0.5">AI-driven stockout predictions per clinic</p>
+    </div>
+    <form method="get" class="flex gap-2 flex-wrap">
+        <select name="clinicId" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All Clinics</option>
+            @foreach (var clinic in Model.Clinics)
+            {
+                <option value="@clinic.Id" selected="@(Model.ClinicId == clinic.Id)">@clinic.Name</option>
+            }
+        </select>
+        <select name="statusFilter" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All</option>
+            <option value="critical" selected="@(Model.StatusFilter == "critical")">🔴 Critical (&lt;7 days)</option>
+            <option value="warning" selected="@(Model.StatusFilter == "warning")">🟡 Warning (7-14 days)</option>
+        </select>
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">Filter</button>
+    </form>
+</div>
+
+<div class="grid grid-cols-2 gap-4 mb-6">
+    <div class="bg-red-50 border border-red-200 rounded-xl p-5">
+        <p class="text-xs font-semibold text-red-600 uppercase tracking-wide mb-1">Critical — Stockout in &lt;7 days</p>
+        <p class="text-3xl font-bold text-red-700">@Model.CriticalCount</p>
+    </div>
+    <div class="bg-amber-50 border border-amber-200 rounded-xl p-5">
+        <p class="text-xs font-semibold text-amber-600 uppercase tracking-wide mb-1">Warning — Stockout in 7-14 days</p>
+        <p class="text-3xl font-bold text-amber-700">@Model.WarningCount</p>
+    </div>
+</div>
+
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <tr>
+                    <th class="px-5 py-3 text-left">Clinic</th>
+                    <th class="px-5 py-3 text-left">Medication</th>
+                    <th class="px-5 py-3 text-right">Stock</th>
+                    <th class="px-5 py-3 text-right">Daily Use</th>
+                    <th class="px-5 py-3 text-left">Stockout Date</th>
+                    <th class="px-5 py-3 text-right">Days Left</th>
+                    <th class="px-5 py-3 text-right">Reorder Qty</th>
+                    <th class="px-5 py-3 text-left">Status</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @foreach (var forecast in Model.Forecasts)
+                {
+                    var statusClass = forecast.DaysUntilStockout <= 7
+                        ? "bg-red-50 text-red-700"
+                        : forecast.DaysUntilStockout <= 14
+                            ? "bg-amber-50 text-amber-700"
+                            : "bg-green-50 text-green-700";
+                    var statusText = forecast.DaysUntilStockout <= 7 ? "Critical"
+                        : forecast.DaysUntilStockout <= 14 ? "Warning" : "OK";
+                    var rowBg = forecast.DaysUntilStockout <= 7 ? "bg-red-50/30" : "";
+                    <tr class="hover:bg-gray-50 @rowBg">
+                        <td class="px-5 py-3 font-medium text-gray-800">@forecast.Clinic.Name</td>
+                        <td class="px-5 py-3 text-gray-700">@forecast.MedicationName</td>
+                        <td class="px-5 py-3 text-right text-gray-600">@forecast.CurrentStock</td>
+                        <td class="px-5 py-3 text-right text-gray-600">@forecast.AverageDailyConsumption.ToString("F1")</td>
+                        <td class="px-5 py-3 text-gray-600">
+                            @(forecast.PredictedStockoutDate.HasValue ? forecast.PredictedStockoutDate.Value.ToString("dd MMM yyyy") : "—")
+                        </td>
+                        <td class="px-5 py-3 text-right font-semibold @(forecast.DaysUntilStockout <= 7 ? "text-red-700" : forecast.DaysUntilStockout <= 14 ? "text-amber-700" : "text-gray-700")">
+                            @forecast.DaysUntilStockout
+                        </td>
+                        <td class="px-5 py-3 text-right text-gray-600">@forecast.RecommendedReorderQuantity</td>
+                        <td class="px-5 py-3">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium @statusClass">@statusText</span>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Forecasts.Any())
+                {
+                    <tr>
+                        <td colspan="8" class="px-5 py-12 text-center text-gray-400">
+                            No forecasts yet. Run the stock forecast job from the
+                            <a href="/hangfire" class="text-blue-600 underline">Hangfire dashboard</a>.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+</div>

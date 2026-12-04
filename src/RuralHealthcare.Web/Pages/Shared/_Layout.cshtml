@@ -4,91 +4,270 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - LifeCare Assist</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 </head>
 <body class="bg-gray-50">
 
-<nav class="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50">
+@{
+    var role        = Context.Session.GetString("UserRole");
+    var userName    = Context.Session.GetString("UserName") ?? "";
+    var currentPath = Context.Request.Path.Value ?? "";
+    bool isAdmin    = role is "system_admin" or "clinic_admin";
+    bool isWorker   = role is "health_worker";
+    var userInitial = userName.Length > 0 ? userName[0].ToString().ToUpper() : "U";
+    var roleLabel   = (role ?? "").Replace("_", " ");
+
+    Func<string, bool> isActive = p => currentPath == p || currentPath.StartsWith(p + "/");
+    Func<string, string> linkClass = p => isActive(p)
+        ? "nav-link-active"
+        : "nav-link";
+}
+
+<style nonce="@Context.Items["CspNonce"]">
+    body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+
+    /* Nav links */
+    .nav-link {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.375rem 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: #374151;
+        white-space: nowrap;
+        transition: background 0.15s, color 0.15s;
+        text-decoration: none;
+    }
+    .nav-link:hover { background: #F3F4F6; color: #111827; }
+
+    .nav-link-active {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.375rem 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        background: #F0FAF7;
+        color: #065F46;
+        border: 1px solid #A7F3D0;
+        white-space: nowrap;
+        text-decoration: none;
+    }
+
+    /* Emergency pill */
+    .nav-emergency {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.375rem 0.75rem;
+        border-radius: 0.5rem;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        color: #fff;
+        background: #DC2626;
+        white-space: nowrap;
+        text-decoration: none;
+        transition: background 0.15s;
+    }
+    .nav-emergency:hover { background: #B91C1C; }
+
+    /* Avatar */
+    .nav-avatar {
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #0D7A5F, #065F46);
+        color: #fff;
+        font-size: 0.6875rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    /* Dropdown */
+    .user-dropdown {
+        position: absolute;
+        right: 0;
+        top: calc(100% + 4px);
+        width: 13rem;
+        background: #fff;
+        border: 1px solid #E5E7EB;
+        border-radius: 0.75rem;
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.12);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.15s, visibility 0.15s;
+        z-index: 100;
+        overflow: hidden;
+    }
+    .user-btn-wrap:hover .user-dropdown,
+    .user-btn-wrap:focus-within .user-dropdown { opacity: 1; visibility: visible; }
+
+    .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 0.625rem;
+        padding: 0.625rem 1rem;
+        font-size: 0.8125rem;
+        color: #374151;
+        text-decoration: none;
+        transition: background 0.12s;
+    }
+    .dropdown-item:hover { background: #F9FAFB; }
+    .dropdown-item.danger { color: #DC2626; }
+    .dropdown-item.danger:hover { background: #FEF2F2; }
+</style>
+
+<!-- ═══ NAV ═══════════════════════════════════════════════════════════════ -->
+<nav style="background:#fff;border-bottom:1px solid #E5E7EB;position:sticky;top:0;z-index:50;box-shadow:0 1px 3px rgba(0,0,0,0.05)">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center h-16">
+        <div style="display:flex;align-items:center;justify-content:space-between;height:3.5rem;gap:0.5rem">
 
             <!-- Logo -->
-            <a href="/" class="flex items-center gap-2 text-xl font-bold text-primary">
-                🏥 <span class="hidden sm:inline">LifeCare Assist</span>
+            <a href="/" style="display:flex;align-items:center;gap:0.625rem;text-decoration:none;flex-shrink:0">
+                <div style="width:2rem;height:2rem;border-radius:0.5rem;background:linear-gradient(135deg,#0D7A5F,#065F46);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(13,122,95,0.35)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" width="18" height="18"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                </div>
+                <div>
+                    <div style="font-family:'Sora',sans-serif;font-weight:700;font-size:0.875rem;color:#111827;line-height:1.1;letter-spacing:-0.01em">LifeCare Assist</div>
+                    <div style="font-size:0.6875rem;color:#9CA3AF;line-height:1">Rural Healthcare</div>
+                </div>
             </a>
 
-            @{
-                var role = Context.Session.GetString("UserRole");
-                var userName = Context.Session.GetString("UserName") ?? "";
-                var currentPath = Context.Request.Path.Value ?? "";
-                Func<string, string> navClass = path =>
-                    currentPath.StartsWith(path)
-                        ? "text-primary font-semibold border-b-2 border-primary pb-1"
-                        : "text-gray-600 hover:text-primary transition-colors";
-            }
-
-            <!-- Desktop Nav -->
-            <div class="hidden lg:flex items-center gap-5 text-sm font-medium">
-                <a href="/patients" class="@navClass("/patients")">👥 Patients</a>
-                <a href="/medications" class="@navClass("/medications")">💊 Medications</a>
-                <a href="/appointments" class="@navClass("/appointments")">📅 Appointments</a>
-                <a href="/find-clinics" class="@navClass("/find-clinics")">🗺️ Find Clinics</a>
-                <a href="/find-medication" class="@navClass("/find-medication")">🔍 Find Meds</a>
-
-                @if (role is "system_admin" or "clinic_admin")
+            <!-- Desktop nav links -->
+            <div style="display:flex;align-items:center;gap:0.125rem;overflow-x:auto;flex:1;min-width:0;margin:0 0.5rem">
+                @if (isAdmin)
                 {
-                    <a href="/admin/dashboard" class="@navClass("/admin")">📊 Admin</a>
-                    <a href="/admin/users" class="@navClass("/admin/users")">👤 Users</a>
+                    <a href="/admin/dashboard"  class="@linkClass("/admin/dashboard")">Dashboard</a>
+                    <a href="/patients"          class="@linkClass("/patients")">Patients</a>
+                    <a href="/appointments"      class="@linkClass("/appointments")">Appointments</a>
+                    <a href="/medications"       class="@linkClass("/medications")">Medications</a>
+                    <a href="/emergency"         class="@linkClass("/emergency")">Emergencies</a>
+                    <a href="/admin/queue"       class="@linkClass("/admin/queue")">Queue</a>
+                    <a href="/admin/stock"       class="@linkClass("/admin/stock")">Stock</a>
+                    <a href="/admin/stockforecast" class="@linkClass("/admin/stockforecast")">Forecast</a>
+                    @if (role == "system_admin")
+                    {
+                        <a href="/admin/users"   class="@linkClass("/admin/users")">Users</a>
+                        <a href="/admin/clinics" class="@linkClass("/admin/clinics")">Clinics</a>
+                        <a href="/admin/auditlog" class="@linkClass("/admin/auditlog")">Audit</a>
+                    }
                 }
-                @if (role is "health_worker")
+                else if (isWorker)
                 {
-                    <a href="/healthworker/dashboard" class="@navClass("/healthworker")">🏠 My Dashboard</a>
+                    <a href="/healthworker/dashboard"       class="@linkClass("/healthworker/dashboard")">Dashboard</a>
+                    <a href="/patients"                     class="@linkClass("/patients")">Patients</a>
+                    <a href="/appointments"                 class="@linkClass("/appointments")">Appointments</a>
+                    <a href="/medications"                  class="@linkClass("/medications")">Medications</a>
+                    <a href="/healthworker/communityvisits" class="@linkClass("/healthworker/communityvisits")">CHW Visits</a>
+                    <a href="/find-clinics"                 class="@linkClass("/find-clinics")">Clinics</a>
                 }
+                else
+                {
+                    <a href="/patients"     class="@linkClass("/patients")">Patients</a>
+                    <a href="/medications"  class="@linkClass("/medications")">Medications</a>
+                    <a href="/appointments" class="@linkClass("/appointments")">Appointments</a>
+                    <a href="/find-clinics" class="@linkClass("/find-clinics")">Clinics</a>
+                }
+            </div>
 
-                <a href="/emergency/create" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg transition-colors font-semibold">
-                    🚑 Emergency
+            <!-- Right side -->
+            <div style="display:flex;align-items:center;gap:0.5rem;flex-shrink:0">
+                <!-- Emergency button -->
+                <a href="/emergency/create" class="nav-emergency">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="13" height="13"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    Emergency
                 </a>
 
                 <!-- User menu -->
-                <div class="relative group">
-                    <button class="flex items-center gap-2 text-gray-600 hover:text-gray-900">
-                        <span class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-xs font-bold">
-                            @(userName.Length > 0 ? userName[0].ToString().ToUpper() : "U")
-                        </span>
-                        <span class="hidden xl:inline text-sm">@userName.Split(' ').FirstOrDefault()</span>
-                    </button>
-                    <div class="absolute right-0 top-10 w-48 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-50">
-                        <a href="/account/changepassword" class="block px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 rounded-t-xl">🔑 Change Password</a>
-                        <a href="/logout" class="block px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 rounded-b-xl">🚪 Logout</a>
+                @if (!string.IsNullOrEmpty(userName))
+                {
+                    <div class="user-btn-wrap" style="position:relative">
+                        <button style="display:flex;align-items:center;gap:0.375rem;padding:0.25rem 0.5rem;border-radius:0.5rem;border:none;background:transparent;cursor:pointer;transition:background 0.15s" onmouseover="this.style.background='#F3F4F6'" onmouseout="this.style.background='transparent'">
+                            <div class="nav-avatar">@userInitial</div>
+                            <div style="text-align:left;display:none" class="hidden xl:block">
+                                <div style="font-size:0.75rem;font-weight:600;color:#111827;line-height:1.2">@userName.Split(' ').FirstOrDefault()</div>
+                                <div style="font-size:0.6875rem;color:#9CA3AF;line-height:1.2;text-transform:capitalize">@roleLabel</div>
+                            </div>
+                        </button>
+                        <div class="user-dropdown">
+                            <div style="padding:0.75rem 1rem;border-bottom:1px solid #F3F4F6">
+                                <div style="font-size:0.875rem;font-weight:600;color:#111827">@userName</div>
+                                <div style="font-size:0.75rem;color:#9CA3AF;text-transform:capitalize;margin-top:0.125rem">@roleLabel</div>
+                            </div>
+                            <a href="/account/changepassword" class="dropdown-item">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                                Change Password
+                            </a>
+                            <div style="border-top:1px solid #F3F4F6">
+                                <a href="/logout" class="dropdown-item danger">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                                    Sign Out
+                                </a>
+                            </div>
+                        </div>
                     </div>
-                </div>
+                }
+
+                <!-- Mobile hamburger -->
+                <button id="mobileMenuBtn" style="display:none;padding:0.375rem;border-radius:0.5rem;border:none;background:transparent;cursor:pointer;color:#6B7280" aria-label="Menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
             </div>
-
-            <!-- Mobile menu button -->
-            <button id="staffMenuBtn" class="lg:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-            </button>
         </div>
+    </div>
 
-        <!-- Mobile Nav -->
-        <div id="staffMenu" class="hidden lg:hidden pb-4 space-y-1 border-t border-gray-100 pt-3">
-            <a href="/patients" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">👥 Patients</a>
-            <a href="/medications" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">💊 Medications</a>
-            <a href="/appointments" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">📅 Appointments</a>
-            <a href="/find-clinics" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">🗺️ Find Clinics</a>
-            <a href="/find-medication" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">🔍 Find Medication</a>
-            @if (role is "system_admin" or "clinic_admin")
+    <!-- Mobile nav -->
+    <div id="mobileMenu" style="display:none;border-top:1px solid #F3F4F6;background:#fff">
+        <div class="max-w-7xl mx-auto px-4 py-3" style="display:flex;flex-direction:column;gap:0.25rem">
+            @if (isAdmin)
             {
-                <a href="/admin/dashboard" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">📊 Admin Dashboard</a>
-                <a href="/admin/users" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">👤 Users</a>
-                <a href="/admin/clinics" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">🏥 Clinics</a>
-                <a href="/admin/reports" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-blue-50">📈 Reports</a>
+                <a href="/admin/dashboard"  class="@linkClass("/admin/dashboard")">Dashboard</a>
+                <a href="/patients"          class="@linkClass("/patients")">Patients</a>
+                <a href="/appointments"      class="@linkClass("/appointments")">Appointments</a>
+                <a href="/medications"       class="@linkClass("/medications")">Medications</a>
+                <a href="/emergency"         class="@linkClass("/emergency")">Emergencies</a>
+                <a href="/admin/queue"       class="@linkClass("/admin/queue")">Queue</a>
+                <a href="/admin/stock"       class="@linkClass("/admin/stock")">Stock</a>
+                <a href="/admin/stockforecast" class="@linkClass("/admin/stockforecast")">Forecast</a>
+                <a href="/admin/users"       class="@linkClass("/admin/users")">Users</a>
+                <a href="/admin/clinics"     class="@linkClass("/admin/clinics")">Clinics</a>
+                <a href="/admin/reports"     class="@linkClass("/admin/reports")">Reports</a>
+                @if (role == "system_admin")
+                {
+                    <a href="/admin/auditlog" class="@linkClass("/admin/auditlog")">Audit Log</a>
+                }
             }
-            <a href="/emergency/create" class="block px-3 py-2 rounded-lg bg-red-600 text-white font-semibold">🚑 Emergency</a>
-            <a href="/account/changepassword" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-gray-50">🔑 Change Password</a>
-            <a href="/logout" class="block px-3 py-2 rounded-lg text-red-500 hover:bg-red-50">🚪 Logout</a>
+            else if (isWorker)
+            {
+                <a href="/healthworker/dashboard"       class="@linkClass("/healthworker/dashboard")">Dashboard</a>
+                <a href="/patients"                     class="@linkClass("/patients")">Patients</a>
+                <a href="/appointments"                 class="@linkClass("/appointments")">Appointments</a>
+                <a href="/medications"                  class="@linkClass("/medications")">Medications</a>
+                <a href="/healthworker/communityvisits" class="@linkClass("/healthworker/communityvisits")">CHW Visits</a>
+                <a href="/find-clinics"                 class="@linkClass("/find-clinics")">Clinics</a>
+            }
+            else
+            {
+                <a href="/patients"     class="@linkClass("/patients")">Patients</a>
+                <a href="/medications"  class="@linkClass("/medications")">Medications</a>
+                <a href="/appointments" class="@linkClass("/appointments")">Appointments</a>
+                <a href="/find-clinics" class="@linkClass("/find-clinics")">Clinics</a>
+            }
+            <a href="/emergency/create" class="nav-emergency" style="margin-top:0.25rem">Emergency Call</a>
+            <div style="border-top:1px solid #F3F4F6;margin-top:0.5rem;padding-top:0.5rem;display:flex;flex-direction:column;gap:0.25rem">
+                <a href="/account/changepassword" class="nav-link">Change Password</a>
+                <a href="/logout" class="nav-link" style="color:#DC2626">Sign Out</a>
+            </div>
         </div>
     </div>
 </nav>
@@ -97,16 +276,40 @@
     @RenderBody()
 </main>
 
-<footer class="bg-white border-t mt-16 py-6">
-    <div class="max-w-7xl mx-auto px-4 text-center text-sm text-gray-400">
-        <p>&copy; 2024 LifeCare Assist · Serving South African Communities</p>
+<footer style="margin-top:4rem;border-top:1px solid #E5E7EB;background:#fff">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;font-size:0.75rem;color:#9CA3AF">
+        <div style="display:flex;align-items:center;gap:0.5rem">
+            <div style="width:1.25rem;height:1.25rem;border-radius:0.25rem;background:#0D7A5F;display:flex;align-items:center;justify-content:center">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" width="12" height="12"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            </div>
+            <span style="font-weight:500;color:#6B7280">LifeCare Assist</span>
+            <span>· Rural Healthcare Platform</span>
+        </div>
+        <span>South African Communities · POPIA Compliant · © @DateTime.Now.Year</span>
     </div>
 </footer>
 
-<script>
-    document.getElementById('staffMenuBtn')?.addEventListener('click', function () {
-        document.getElementById('staffMenu')?.classList.toggle('hidden');
+<script nonce="@Context.Items["CspNonce"]">
+(function() {
+    var btn = document.getElementById('mobileMenuBtn');
+    var menu = document.getElementById('mobileMenu');
+
+    // Show hamburger only on small screens
+    function checkBreakpoint() {
+        if (window.innerWidth < 768) {
+            btn.style.display = 'block';
+        } else {
+            btn.style.display = 'none';
+            menu.style.display = 'none';
+        }
+    }
+    checkBreakpoint();
+    window.addEventListener('resize', checkBreakpoint);
+
+    btn.addEventListener('click', function() {
+        menu.style.display = menu.style.display === 'none' ? 'block' : 'none';
     });
+})();
 </script>
 
 @await RenderSectionAsync("Scripts", required: false)

@@ -1,281 +1,269 @@
 @page
 @model IndexModel
 @{
-    ViewData["Title"] = "Rural Healthcare Platform";
+    ViewData["Title"] = "LifeCare Assist — Rural Healthcare Platform";
     Layout = null;
 }
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Rural Healthcare Platform - South Africa</title>
+    <title>LifeCare Assist — Rural Healthcare Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
+    <style>
+        :root { --hero-teal: #0D7A5F; --hero-dark: #074234; }
+        body { font-family: 'Inter', sans-serif; }
+        .hero-gradient { background: linear-gradient(135deg, #0D7A5F 0%, #0A5C48 50%, #074234 100%); }
+        .feature-card { transition: transform 0.2s, box-shadow 0.2s; }
+        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px -12px rgba(13,122,95,0.2); }
+        .stat-pill { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(4px); }
+        .login-card { box-shadow: 0 24px 60px -12px rgba(7,66,52,0.35); }
+    </style>
 </head>
-<body class="bg-gray-50">
-    <!-- Hero Section -->
-    <div class="bg-gradient-to-br from-blue-600 to-blue-800 text-white">
-        <nav class="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-            <div class="flex items-center space-x-2">
-                <span class="text-3xl">🏥</span>
-                <span class="text-xl font-bold">Rural Healthcare</span>
-            </div>
-            <a href="#login" class="btn bg-white text-blue-600 hover:bg-gray-100">Staff Login</a>
-        </nav>
+<body style="background:#F0FAF7; font-family:'Inter',sans-serif;">
 
-        <div class="max-w-7xl mx-auto px-4 py-16 md:py-24">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+<!-- ── NAV ─────────────────────────────────────────────────────────────────── -->
+<nav class="hero-gradient">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center py-4">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" class="w-5 h-5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+                </div>
                 <div>
-                    <h1 class="text-4xl md:text-5xl font-bold mb-6">
-                        Healthcare for Rural South Africa
-                    </h1>
-                    <p class="text-xl mb-8 text-blue-100">
-                        Connecting patients, clinics, and health workers through technology. 
-                        Medication reminders, emergency services, and community care.
-                    </p>
-                    
-                    <div class="flex flex-col sm:flex-row gap-4 flex-wrap">
-                        <a href="/patient/register" class="btn bg-green-400 hover:bg-green-300 text-gray-900 text-lg px-8 py-4 text-center font-bold">
-                            👤 Patient Portal
-                        </a>
-                        <a href="/emergency/create" class="btn btn-danger text-lg px-8 py-4 text-center">
-                            🚑 Emergency Call
-                        </a>
-                        <a href="/find-clinics" class="btn bg-white text-blue-600 hover:bg-gray-100 text-lg px-8 py-4 text-center">
-                            🏥 Find Clinics
-                        </a>
-                    </div>
+                    <div class="text-white font-bold text-lg leading-none" style="font-family:'Sora',sans-serif">LifeCare Assist</div>
+                    <div class="text-xs leading-none mt-0.5" style="color:rgba(255,255,255,0.65)">Rural Healthcare Platform</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="/patient/login" class="text-sm font-medium px-4 py-2 rounded-lg transition-colors" style="color:rgba(255,255,255,0.85);background:rgba(255,255,255,0.1)" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">Patient login</a>
+                <a href="#staff-login" class="text-sm font-semibold px-4 py-2 rounded-lg bg-white text-green-800 hover:bg-green-50 transition-colors">Staff login</a>
+            </div>
+        </div>
+    </div>
+</nav>
 
-                    <div class="mt-12 grid grid-cols-2 gap-6">
-                        <div class="bg-blue-700 bg-opacity-50 rounded-lg p-4">
-                            <div class="text-3xl font-bold">@Model.TotalPatients+</div>
-                            <div class="text-blue-200">Patients Served</div>
-                        </div>
-                        <div class="bg-blue-700 bg-opacity-50 rounded-lg p-4">
-                            <div class="text-3xl font-bold">@Model.ActiveClinics+</div>
-                            <div class="text-blue-200">Active Clinics</div>
-                        </div>
+<!-- ── HERO ────────────────────────────────────────────────────────────────── -->
+<div class="hero-gradient">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <!-- Left: copy -->
+            <div>
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold mb-6" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);color:rgba(255,255,255,0.9)">
+                    <span class="w-1.5 h-1.5 rounded-full bg-green-300 inline-block"></span>
+                    Available 24/7 · South Africa
+                </div>
+                <h1 class="text-white text-4xl md:text-5xl font-bold leading-tight mb-6" style="font-family:'Sora',sans-serif;letter-spacing:-0.02em">
+                    Healthcare for every<br>rural community
+                </h1>
+                <p class="text-lg mb-8 leading-relaxed" style="color:rgba(255,255,255,0.75)">
+                    Medication reminders, emergency dispatch, clinic finder, and community health worker coordination — built for South Africa's rural areas.
+                </p>
+                <div class="flex flex-wrap gap-3 mb-10">
+                    <a href="/patient/register" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all" style="background:#22c55e;color:#fff;box-shadow:0 4px 16px rgba(34,197,94,0.4)" onmouseover="this.style.background='#16a34a'" onmouseout="this.style.background='#22c55e'">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-4 h-4"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        Patient Portal
+                    </a>
+                    <a href="/emergency/create" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.3)" onmouseover="this.style.background='rgba(220,38,38,0.8)';this.style.borderColor='rgba(220,38,38,0.6)'" onmouseout="this.style.background='rgba(255,255,255,0.12)';this.style.borderColor='rgba(255,255,255,0.3)'">
+                        🚑 Emergency Call
+                    </a>
+                    <a href="/find-clinics" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-semibold text-sm transition-all" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.3)" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.12)'">
+                        🗺️ Find Clinics
+                    </a>
+                </div>
+                <!-- Stats row -->
+                <div class="flex flex-wrap gap-4">
+                    <div class="stat-pill rounded-xl px-5 py-3 text-center">
+                        <div class="text-2xl font-bold text-white">@Model.TotalPatients+</div>
+                        <div class="text-xs mt-0.5" style="color:rgba(255,255,255,0.65)">Patients served</div>
+                    </div>
+                    <div class="stat-pill rounded-xl px-5 py-3 text-center">
+                        <div class="text-2xl font-bold text-white">@Model.ActiveClinics+</div>
+                        <div class="text-xs mt-0.5" style="color:rgba(255,255,255,0.65)">Active clinics</div>
+                    </div>
+                    <div class="stat-pill rounded-xl px-5 py-3 text-center">
+                        <div class="text-2xl font-bold text-white">5</div>
+                        <div class="text-xs mt-0.5" style="color:rgba(255,255,255,0.65)">Languages</div>
                     </div>
                 </div>
+            </div>
 
-                <!-- Login Form -->
-                <div id="login" class="bg-white rounded-lg shadow-2xl p-8">
-                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Staff Login</h2>
-                    
+            <!-- Right: login card -->
+            <div id="staff-login">
+                <div class="bg-white rounded-2xl p-8 login-card">
+                    <div class="flex items-center gap-3 mb-6">
+                        <div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background:linear-gradient(135deg,#0D7A5F,#074234)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" class="w-5 h-5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-gray-900" style="font-family:'Sora',sans-serif">Staff Login</h2>
+                            <p class="text-xs text-gray-400">Clinic admins & health workers</p>
+                        </div>
+                    </div>
+
                     @if (!string.IsNullOrEmpty(Model.ErrorMessage))
                     {
-                        <div class="bg-red-50 border-l-4 border-red-500 p-4 mb-6">
-                            <p class="text-red-700">@Model.ErrorMessage</p>
+                        <div class="alert alert-danger mb-5">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 flex-shrink-0 mt-0.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                            @Model.ErrorMessage
                         </div>
                     }
 
-                    <form method="post" class="space-y-6">
+                    <form method="post" class="space-y-4">
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                            <input asp-for="Input.Email" type="email" class="input" required placeholder="your.email@example.com" />
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Email address</label>
+                            <input asp-for="Input.Email" type="email" class="input" required placeholder="you@clinic.org.za" autocomplete="email" />
                         </div>
-
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
-                            <input asp-for="Input.Password" type="password" class="input" required placeholder="Enter your password" />
+                            <label class="block text-sm font-medium text-gray-700 mb-1.5">Password</label>
+                            <input asp-for="Input.Password" type="password" class="input" required placeholder="••••••••" autocomplete="current-password" />
                         </div>
-
-                        <button type="submit" class="w-full btn btn-primary py-3">
-                            Sign In
+                        <button type="submit" class="btn btn-primary w-full py-3 text-sm font-semibold mt-2" style="background:linear-gradient(135deg,#0D7A5F,#0A5C48)">
+                            Sign in to dashboard
                         </button>
-                        <a href="/account/forgotpassword" class="w-full btn bg-gray-200 hover:bg-gray-300 py-3 text-center">Forgot Password</a>
                     </form>
 
-                    <div class="mt-6 text-center text-sm text-gray-600">
-                        <p>First time? Check your email for login credentials. <a href="/account/forgotpassword" class="text-blue-600 hover:underline">Forgot password?</a></p>
+                    <div class="mt-5 pt-5 border-t border-gray-100 text-center">
+                        <a href="/account/forgotpassword" class="text-sm text-gray-500 hover:text-green-700">Forgot password?</a>
+                    </div>
+                    <div class="mt-4 p-3 rounded-lg text-center" style="background:#F0FAF7">
+                        <p class="text-xs text-gray-500">Patient? <a href="/patient/login" class="font-semibold text-green-700 hover:underline">Sign in to Patient Portal →</a></p>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Features Section -->
-    <div id="about" class="max-w-7xl mx-auto px-4 py-16">
-        <div class="text-center mb-12">
-            <h2 class="text-3xl font-bold text-gray-800 mb-4">How We Help Rural Communities</h2>
-            <p class="text-xl text-gray-600">Comprehensive healthcare management designed for South African rural areas</p>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <div class="card text-center">
-                <div class="text-5xl mb-4">💊</div>
-                <h3 class="text-xl font-bold mb-3">Medication Reminders</h3>
-                <p class="text-gray-600">
-                    Automated SMS and voice reminders in your language. Never miss a dose again.
-                    Track adherence and alert caregivers.
-                </p>
+<!-- ── FEATURES ────────────────────────────────────────────────────────────── -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    <div class="text-center mb-14">
+        <h2 class="text-3xl font-bold text-gray-900 mb-3" style="font-family:'Sora',sans-serif;letter-spacing:-0.015em">How LifeCare Assist helps</h2>
+        <p class="text-gray-500 text-lg max-w-2xl mx-auto">Built specifically for South Africa's rural healthcare system — offline-ready, multi-language, and designed for the communities that need it most.</p>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        @foreach (var f in new[] {
+            new { Icon="💊", Title="Medication Reminders", Desc="SMS and voice reminders in isiZulu, isiXhosa, Sesotho and more. Missed dose alerts escalate to caregivers automatically.", Color="#E6F4F0", Border="#B2D8CF" },
+            new { Icon="🚑", Title="Emergency Dispatch", Desc="One-tap emergency calls with GPS. Dispatch ambulances and track arrival times. Anonymous calls supported.", Color="#FEF2F2", Border="#FECACA" },
+            new { Icon="🏥", Title="Clinic Finder", Desc="Locate the nearest clinic with real-time stock availability. See which medications are in stock before you travel.", Color="#EEF2FF", Border="#C7D2FE" },
+            new { Icon="🏘️", Title="CHW Coordination", Desc="Community health workers log home visits, record vitals, and flag patients who need clinic referrals.", Color="#FFF7ED", Border="#FED7AA" }
+        })
+        {
+            <div class="feature-card bg-white rounded-2xl p-6 border" style="border-color: @f.Border">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center text-2xl mb-4" style="background:@f.Color">@f.Icon</div>
+                <h3 class="font-bold text-gray-900 mb-2" style="font-family:'Sora',sans-serif">@f.Title</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">@f.Desc</p>
             </div>
+        }
+    </div>
+</div>
 
-            <div class="card text-center">
-                <div class="text-5xl mb-4">🚑</div>
-                <h3 class="text-xl font-bold mb-3">Emergency Services</h3>
-                <p class="text-gray-600">
-                    One-tap emergency calls with GPS location. Fastest ambulance dispatch to your location.
-                </p>
+<!-- ── PATIENT SELF-SERVICE ───────────────────────────────────────────────── -->
+<div style="background:linear-gradient(135deg,#0F172A,#1E293B)" class="py-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
+            <div>
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-5" style="background:rgba(34,197,94,0.15);color:#4ade80;border:1px solid rgba(34,197,94,0.3)">PATIENT SELF-SERVICE</span>
+                <h2 class="text-3xl font-bold text-white mb-4" style="font-family:'Sora',sans-serif">Your health, in your hands</h2>
+                <p class="text-gray-400 leading-relaxed mb-6">Register as a patient and manage your own care from your phone. No data needed — USSD support for feature phones.</p>
+                <ul class="space-y-3 mb-8">
+                    @foreach (var item in new[] { "📅 Book & manage appointments online", "💊 View your active medications", "🏥 Find the nearest clinic", "📋 Access your health records" })
+                    {
+                        <li class="flex items-center gap-3 text-sm text-gray-300">
+                            <span class="w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0" style="background:rgba(34,197,94,0.15)">✓</span>
+                            @item
+                        </li>
+                    }
+                </ul>
+                <div class="flex gap-3">
+                    <a href="/patient/register" class="btn font-semibold px-6 py-3 rounded-xl text-sm" style="background:#22c55e;color:#fff">Create free account</a>
+                    <a href="/patient/login" class="btn font-semibold px-6 py-3 rounded-xl text-sm" style="background:rgba(255,255,255,0.08);color:#fff;border:1px solid rgba(255,255,255,0.15)">Patient login</a>
+                </div>
             </div>
-
-            <div class="card text-center">
-                <div class="text-5xl mb-4">🏥</div>
-                <h3 class="text-xl font-bold mb-3">Find Nearby Clinics</h3>
-                <p class="text-gray-600">
-                    Locate healthcare facilities near you. Search by medication availability, distance, and services offered.
-                </p>
-            </div>
-
-            <div class="card text-center">
-                <div class="text-5xl mb-4">👨‍⚕️</div>
-                <h3 class="text-xl font-bold mb-3">Community Health Workers</h3>
-                <p class="text-gray-600">
-                    Home visits, patient check-ins, and referrals. Connecting rural patients with healthcare.
-                </p>
-            </div>
-
-            <div class="card text-center">
-                <div class="text-5xl mb-4">📅</div>
-                <h3 class="text-xl font-bold mb-3">Appointment Management</h3>
-                <p class="text-gray-600">
-                    Schedule clinic visits, reduce queues, and get reminders 24 hours before your appointment.
-                </p>
-            </div>
-
-            <div class="card text-center">
-                <div class="text-5xl mb-4">🌍</div>
-                <h3 class="text-xl font-bold mb-3">Multi-Language Support</h3>
-                <p class="text-gray-600">
-                    English, isiZulu, isiXhosa, Sesotho, and Setswana. Healthcare in your language.
-                </p>
-            </div>
-
-            <div class="card text-center">
-                <div class="text-5xl mb-4">📱</div>
-                <h3 class="text-xl font-bold mb-3">Works Offline</h3>
-                <p class="text-gray-600">
-                    USSD support for basic phones. SMS fallback when data is unavailable.
-                </p>
+            <div class="rounded-2xl p-7" style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)">
+                <h3 class="text-white font-bold text-lg mb-1" style="font-family:'Sora',sans-serif">Already registered?</h3>
+                <p class="text-gray-400 text-sm mb-5">Sign in to your patient portal to view medications, appointments and health records.</p>
+                <a href="/patient/login" class="block w-full text-center font-semibold py-3 rounded-xl text-sm mb-4" style="background:#22c55e;color:#fff">Go to Patient Portal →</a>
+                <div class="text-center text-xs text-gray-500">New patient? <a href="/patient/register" class="text-green-400 hover:underline">Register here</a></div>
             </div>
         </div>
     </div>
+</div>
 
-    <!-- Patient Self-Service Section -->
-    <div style="background-color:#111827; color:#ffffff;" class="py-16">
-        <div class="max-w-5xl mx-auto px-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-                <div>
-                    <span style="background-color:#22c55e; color:#ffffff; font-size:0.75rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding:0.25rem 0.75rem; border-radius:9999px; display:inline-block; margin-bottom:1rem;">Patient Self-Service</span>
-                    <h2 style="font-size:1.875rem; font-weight:700; color:#ffffff; margin-bottom:1rem;">Your Health, Your Control</h2>
-                    <p style="color:#d1d5db; font-size:1.125rem; margin-bottom:1.5rem;">
-                        Register as a patient and manage your own healthcare from anywhere.
-                        Book appointments, view your medications, and track your health records — no clinic visit required.
-                    </p>
-                    <ul style="margin-bottom:2rem; display:flex; flex-direction:column; gap:0.75rem;">
-                        <li style="display:flex; align-items:center; gap:0.75rem; color:#e5e7eb;"><span style="font-size:1.5rem;">📅</span> Book &amp; manage appointments online</li>
-                        <li style="display:flex; align-items:center; gap:0.75rem; color:#e5e7eb;"><span style="font-size:1.5rem;">💊</span> View your active medications</li>
-                        <li style="display:flex; align-items:center; gap:0.75rem; color:#e5e7eb;"><span style="font-size:1.5rem;">🏥</span> Find nearest clinics &amp; services</li>
-                        <li style="display:flex; align-items:center; gap:0.75rem; color:#e5e7eb;"><span style="font-size:1.5rem;">🩺</span> Access your health records</li>
-                    </ul>
-                    <div style="display:flex; gap:1rem; flex-wrap:wrap;">
-                        <a href="/patient/register" style="background-color:#22c55e; color:#ffffff; font-weight:700; padding:0.75rem 2rem; border-radius:0.75rem; text-decoration:none; display:inline-block;">
-                            Register as Patient
-                        </a>
-                        <a href="/patient/login" style="background-color:#ffffff; color:#111827; font-weight:600; padding:0.75rem 2rem; border-radius:0.75rem; text-decoration:none; display:inline-block;">
-                            Patient Sign In
-                        </a>
+<!-- ── EMERGENCY CTA ──────────────────────────────────────────────────────── -->
+<div style="background:#FEF2F2;border-top:3px solid #DC2626" class="py-16 text-center">
+    <div class="max-w-2xl mx-auto px-4">
+        <div class="text-5xl mb-4">🚨</div>
+        <h2 class="text-3xl font-bold text-gray-900 mb-3" style="font-family:'Sora',sans-serif">Medical Emergency?</h2>
+        <p class="text-gray-600 mb-8">Get immediate help. We dispatch the nearest ambulance with GPS precision.</p>
+        <a href="/emergency/create" class="inline-flex items-center gap-2 px-10 py-4 rounded-xl font-bold text-white text-lg" style="background:linear-gradient(135deg,#DC2626,#B91C1C);box-shadow:0 8px 24px rgba(220,38,38,0.4)">
+            🚑 Call Emergency Services Now
+        </a>
+        <p class="text-xs text-gray-400 mt-4">Available 24/7 · GPS-enabled · Multi-language</p>
+    </div>
+</div>
+
+<!-- ── STATS ───────────────────────────────────────────────────────────────── -->
+<div class="hero-gradient py-14">
+    <div class="max-w-4xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+        @foreach (var s in new[] {
+            new { Val="87%", Label="Medication adherence" },
+            new { Val="<15min", Label="Avg emergency response" },
+            new { Val="5", Label="Languages supported" },
+            new { Val="24/7", Label="Always available" }
+        })
+        {
+            <div>
+                <div class="text-3xl font-bold text-white mb-1" style="font-family:'Sora',sans-serif">@s.Val</div>
+                <div class="text-sm" style="color:rgba(255,255,255,0.65)">@s.Label</div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────────────────── -->
+<footer style="background:#0F172A;color:#94A3B8" class="py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center" style="background:#0D7A5F">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" class="w-4 h-4"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
                     </div>
+                    <span class="text-white font-bold text-sm" style="font-family:'Sora',sans-serif">LifeCare Assist</span>
                 </div>
-                <div style="background-color:#1f2937; border:1px solid #374151; border-radius:1rem; padding:2rem;">
-                    <h3 style="font-size:1.25rem; font-weight:700; color:#ffffff; margin-bottom:0.5rem;">Already registered?</h3>
-                    <p style="color:#9ca3af; font-size:0.875rem; margin-bottom:1.5rem;">Sign in to your patient portal to manage your health.</p>
-                    <a href="/patient/login" style="display:block; text-align:center; background-color:#22c55e; color:#ffffff; font-weight:700; padding:0.75rem; border-radius:0.75rem; text-decoration:none; margin-bottom:1rem;">
-                        → Go to Patient Portal
-                    </a>
-                    <div style="border-top:1px solid #374151; padding-top:1rem; text-align:center;">
-                        <p style="color:#6b7280; font-size:0.875rem;">New patient? <a href="/patient/register" style="color:#4ade80; text-decoration:none; font-weight:500;">Create a free account</a></p>
-                    </div>
-                </div>
+                <p class="text-sm leading-relaxed">Serving South African rural communities with accessible, technology-driven healthcare solutions.</p>
             </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-3">Quick links</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="/patient/register" class="hover:text-white transition-colors">Patient Portal</a></li>
+                    <li><a href="/emergency/create" class="hover:text-white transition-colors">Emergency Services</a></li>
+                    <li><a href="/find-clinics" class="hover:text-white transition-colors">Find Clinics</a></li>
+                    <li><a href="#staff-login" class="hover:text-white transition-colors">Staff Login</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold text-sm mb-3">Contact</h4>
+                <ul class="space-y-2 text-sm">
+                    <li>📧 support@lifecareassist.co.za</li>
+                    <li>🏥 Serving all provinces</li>
+                    <li class="inline-flex items-center gap-1.5 mt-1 px-2.5 py-1 rounded-full text-xs" style="background:rgba(13,122,95,0.2);color:#4ade80;border:1px solid rgba(13,122,95,0.3)">
+                        <span class="w-1.5 h-1.5 bg-green-400 rounded-full"></span> POPIA Compliant
+                    </li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t text-center text-xs pt-6" style="border-color:rgba(255,255,255,0.08)">
+            © @DateTime.Now.Year LifeCare Assist · Built for South African communities
         </div>
     </div>
+</footer>
 
-    <!-- Emergency Section -->
-    <div id="emergency" class="bg-red-50 border-t-4 border-red-500 py-16">
-        <div class="max-w-4xl mx-auto px-4 text-center">
-            <div class="text-6xl mb-6">🚨</div>
-            <h2 class="text-3xl font-bold text-gray-800 mb-4">Medical Emergency?</h2>
-            <p class="text-xl text-gray-600 mb-8">
-                Get immediate help. Our system will dispatch the nearest ambulance to your location.
-            </p>
-            <a href="/emergency/create" class="btn btn-danger text-xl px-12 py-4 inline-block">
-                🚑 Call Emergency Services Now
-            </a>
-            <p class="text-sm text-gray-600 mt-6">
-                Available 24/7 • GPS-enabled • Multi-language support
-            </p>
-        </div>
-    </div>
-
-    <!-- Stats Section -->
-    <div class="bg-blue-600 text-white py-16">
-        <div class="max-w-7xl mx-auto px-4">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 text-center">
-                <div>
-                    <div class="text-4xl font-bold mb-2">87%</div>
-                    <div class="text-blue-200">Medication Adherence</div>
-                </div>
-                <div>
-                    <div class="text-4xl font-bold mb-2">&lt;15min</div>
-                    <div class="text-blue-200">Avg Emergency Response</div>
-                </div>
-                <div>
-                    <div class="text-4xl font-bold mb-2">5</div>
-                    <div class="text-blue-200">Languages Supported</div>
-                </div>
-                <div>
-                    <div class="text-4xl font-bold mb-2">24/7</div>
-                    <div class="text-blue-200">Always Available</div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <footer class="bg-gray-800 text-white py-8">
-        <div class="max-w-7xl mx-auto px-4">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div>
-                    <h3 class="text-lg font-bold mb-4">Rural Healthcare Platform</h3>
-                    <p class="text-gray-400">
-                        Serving South African rural communities with accessible, technology-driven healthcare solutions.
-                    </p>
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold mb-4">Quick Links</h3>
-                    <ul class="space-y-2 text-gray-400">
-                        <li><a href="#about" class="hover:text-white">About Us</a></li>
-                        <li><a href="/patient/register" class="hover:text-white">Patient Portal</a></li>
-                        <li><a href="/emergency/create" class="hover:text-white">Emergency Services</a></li>
-                        <li><a href="/find-clinics" class="hover:text-white">Find Clinics</a></li>
-                        <li><a href="#login" class="hover:text-white">Staff Login</a></li>
-                    </ul>
-                </div>
-                <div>
-                    <h3 class="text-lg font-bold mb-4">Contact</h3>
-                    <ul class="space-y-2 text-gray-400">
-                        <li>📧 support@ruralhealthcare.org.za</li>
-                        <li>📞 +27 XXX XXX XXXX</li>
-                        <li>🏥 Serving all provinces</li>
-                    </ul>
-                </div>
-            </div>
-            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
-                <p>&copy; 2024 Rural Healthcare Platform. Built with ❤️ for South African communities.</p>
-            </div>
-        </div>
-    </footer>
 </body>
 </html>

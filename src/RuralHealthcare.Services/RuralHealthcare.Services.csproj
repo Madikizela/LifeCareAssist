@@ -12,6 +12,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- CVE-2026-41319 (STARTTLS response injection) fixed in 4.12.1+ -->
     <PackageReference Include="MailKit" Version="4.14.1" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />

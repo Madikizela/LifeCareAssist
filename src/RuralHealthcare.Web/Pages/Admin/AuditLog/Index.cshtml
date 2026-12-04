@@ -1,0 +1,118 @@
+@page
+@model AuditLogIndexModel
+@{
+    ViewData["Title"] = "Audit Log";
+}
+
+<div style="font-family:'Inter',sans-serif">
+
+<div class="flex items-center justify-between mb-6 flex-wrap gap-3">
+    <div>
+        <h1 class="text-2xl font-bold text-gray-900">Audit Log</h1>
+        <p class="text-sm text-gray-500 mt-0.5">System activity and access record</p>
+    </div>
+    <form method="get" class="flex gap-2 flex-wrap">
+        <input type="text" name="search" value="@Model.Search" placeholder="Search user, action..."
+               class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-56 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <select name="action" class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">All Actions</option>
+            <option value="PatientViewed" selected="@(Model.ActionFilter == "PatientViewed")">Patient Viewed</option>
+            <option value="PatientUpdated" selected="@(Model.ActionFilter == "PatientUpdated")">Patient Updated</option>
+            <option value="AppointmentStatusChanged" selected="@(Model.ActionFilter == "AppointmentStatusChanged")">Appointment Changed</option>
+            <option value="PasswordResetByAdmin" selected="@(Model.ActionFilter == "PasswordResetByAdmin")">Password Reset</option>
+            <option value="EmergencyCreated" selected="@(Model.ActionFilter == "EmergencyCreated")">Emergency Created</option>
+        </select>
+        <input type="date" name="fromDate" value="@Model.FromDate?.ToString("yyyy-MM-dd")"
+               class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <input type="date" name="toDate" value="@Model.ToDate?.ToString("yyyy-MM-dd")"
+               class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <button type="submit" class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700">Filter</button>
+        @if (Model.HasFilter)
+        {
+            <a href="/Admin/AuditLog" class="border border-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-50">Clear</a>
+        }
+    </form>
+</div>
+
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+    <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
+        <span class="text-sm text-gray-500">@Model.TotalCount.ToString("N0") events</span>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <thead class="bg-gray-50 text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                <tr>
+                    <th class="px-5 py-3 text-left">Time</th>
+                    <th class="px-5 py-3 text-left">User</th>
+                    <th class="px-5 py-3 text-left">Action</th>
+                    <th class="px-5 py-3 text-left">Resource</th>
+                    <th class="px-5 py-3 text-left">IP Address</th>
+                    <th class="px-5 py-3 text-left">Details</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @foreach (var entry in Model.Entries)
+                {
+                    var badgeColor = entry.Action switch
+                    {
+                        "PatientViewed"            => "bg-blue-50 text-blue-700",
+                        "PatientUpdated"           => "bg-amber-50 text-amber-700",
+                        "EmergencyCreated"         => "bg-red-50 text-red-700",
+                        "PasswordResetByAdmin"     => "bg-purple-50 text-purple-700",
+                        "AppointmentStatusChanged" => "bg-green-50 text-green-700",
+                        _                          => "bg-gray-50 text-gray-600"
+                    };
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-5 py-3 text-gray-500 whitespace-nowrap">
+                            <span title="@entry.Timestamp.ToString("O")">
+                                @entry.Timestamp.ToLocalTime().ToString("dd MMM HH:mm:ss")
+                            </span>
+                        </td>
+                        <td class="px-5 py-3 font-medium text-gray-800">@(entry.UserName ?? "—")</td>
+                        <td class="px-5 py-3">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium @badgeColor">
+                                @entry.Action
+                            </span>
+                        </td>
+                        <td class="px-5 py-3 text-gray-600">
+                            @if (!string.IsNullOrEmpty(entry.ResourceType))
+                            {
+                                <span>@entry.ResourceType</span>
+                            }
+                            @if (entry.ResourceId.HasValue)
+                            {
+                                <span class="text-gray-400 text-xs ml-1">@entry.ResourceId.Value.ToString()[..8]…</span>
+                            }
+                        </td>
+                        <td class="px-5 py-3 text-gray-500 font-mono text-xs">@(entry.IpAddress ?? "—")</td>
+                        <td class="px-5 py-3 text-gray-500 text-xs max-w-xs truncate">@(entry.Details ?? "")</td>
+                    </tr>
+                }
+                @if (!Model.Entries.Any())
+                {
+                    <tr>
+                        <td colspan="6" class="px-5 py-12 text-center text-gray-400">No audit events match your filter.</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (Model.TotalPages > 1)
+    {
+        <div class="px-5 py-4 border-t border-gray-100 flex items-center justify-between">
+            <span class="text-sm text-gray-500">Page @Model.CurrentPage of @Model.TotalPages</span>
+            <div class="flex gap-2">
+                @if (Model.CurrentPage > 1)
+                {
+                    <a href="?page=@(Model.CurrentPage - 1)&search=@Model.Search&action=@Model.ActionFilter" class="px-3 py-1.5 border border-gray-300 rounded text-sm hover:bg-gray-50">Previous</a>
+                }
+                @if (Model.CurrentPage < Model.TotalPages)
+                {
+                    <a href="?page=@(Model.CurrentPage + 1)&search=@Model.Search&action=@Model.ActionFilter" class="px-3 py-1.5 border border-gray-300 rounded text-sm hover:bg-gray-50">Next</a>
+                }
+            </div>
+        </div>
+    }
+</div>
+</div>

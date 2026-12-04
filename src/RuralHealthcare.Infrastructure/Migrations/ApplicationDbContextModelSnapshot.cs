@@ -23,6 +23,37 @@ namespace RuralHealthcare.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.AntenatalVisit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Attended")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("AttendedDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PregnancyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ScheduledDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("VisitNumber")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PregnancyId");
+
+                    b.ToTable("AntenatalVisits");
+                });
+
             modelBuilder.Entity("RuralHealthcare.Core.Entities.Appointment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -73,6 +104,52 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.HasIndex("ScheduledDateTime");
 
                     b.ToTable("Appointments");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.AuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Details")
+                        .HasColumnType("text");
+
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ResourceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ResourceType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("UserEmail")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserName")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Timestamp");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ResourceType", "ResourceId");
+
+                    b.ToTable("AuditLogs");
                 });
 
             modelBuilder.Entity("RuralHealthcare.Core.Entities.Clinic", b =>
@@ -126,6 +203,138 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Clinics");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.ClinicQueueEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("AppointmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CalledAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("CheckedInAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("QueueNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("SeenAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("ClinicId", "CheckedInAt");
+
+                    b.ToTable("ClinicQueue");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.CommunityHealthWorker", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("FullName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Zone")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("CommunityHealthWorkers");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.CommunityHealthWorkerVisit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<double?>("GpsLatitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("GpsLongitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("HealthWorkerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("MedicationTaken")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Observations")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ReferralReason")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("RequiresClinicReferral")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("VisitDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("VisitType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("HealthWorkerId", "VisitDate");
+
+                    b.ToTable("CommunityHealthWorkerVisits");
                 });
 
             modelBuilder.Entity("RuralHealthcare.Core.Entities.EmergencyCall", b =>
@@ -248,6 +457,43 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.ToTable("Medications");
                 });
 
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.MedicationAdherenceAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AlertLevel")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ConsecutiveMissedDoses")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("MedicationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<bool>("SmsSent")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MedicationId");
+
+                    b.HasIndex("PatientId", "CreatedAt");
+
+                    b.ToTable("MedicationAdherenceAlerts");
+                });
+
             modelBuilder.Entity("RuralHealthcare.Core.Entities.MedicationLog", b =>
                 {
                     b.Property<Guid>("Id")
@@ -277,6 +523,97 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.HasIndex("MedicationId", "ScheduledTime");
 
                     b.ToTable("MedicationLogs");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.MedicationStockForecast", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AlertSent")
+                        .HasColumnType("boolean");
+
+                    b.Property<double>("AverageDailyConsumption")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("CurrentStock")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DaysUntilStockout")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ForecastGeneratedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("MedicationName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PredictedStockoutDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("RecommendedReorderQuantity")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId", "MedicationName", "ForecastGeneratedAt");
+
+                    b.ToTable("StockForecasts");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.NotificationQueue", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Recipient")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("ScheduledFor")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("SentAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("Status", "ScheduledFor");
+
+                    b.ToTable("NotificationQueue");
                 });
 
             modelBuilder.Entity("RuralHealthcare.Core.Entities.PasswordResetToken", b =>
@@ -377,6 +714,12 @@ namespace RuralHealthcare.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("RiskScore")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("RiskScoreCalculatedAt")
+                        .HasColumnType("timestamp without time zone");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp without time zone");
 
@@ -390,6 +733,141 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.HasIndex("PhoneNumber");
 
                     b.ToTable("Patients");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.PregnancyRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime>("ExpectedDeliveryDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("HighRiskReasons")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("IsHighRisk")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("LastMenstrualPeriod")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.ToTable("PregnancyRecords");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.Referral", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("AcceptedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Allergies")
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ClinicalSummary")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("CompletionNotes")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid?>("CreatedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CurrentMedications")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid?>("FromClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsUrgent")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Outcome")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("QrCode")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ReferralCode")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("ReferralDate")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("SpecialtyRequired")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ToClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UrgencyLevel")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("CreatedById");
+
+                    b.HasIndex("FromClinicId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("ToClinicId");
+
+                    b.ToTable("Referrals");
                 });
 
             modelBuilder.Entity("RuralHealthcare.Core.Entities.User", b =>
@@ -456,6 +934,69 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.VitalSign", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AbnormalReason")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("BloodGlucose")
+                        .HasColumnType("double precision");
+
+                    b.Property<int?>("DiastolicBp")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsAbnormal")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
+                    b.Property<double?>("OxygenSaturation")
+                        .HasColumnType("double precision");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<double?>("PulseRate")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime>("RecordedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<Guid?>("RecordedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("SystolicBp")
+                        .HasColumnType("integer");
+
+                    b.Property<double?>("Temperature")
+                        .HasColumnType("double precision");
+
+                    b.Property<double?>("Weight")
+                        .HasColumnType("double precision");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId", "RecordedAt");
+
+                    b.ToTable("VitalSigns");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.AntenatalVisit", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.PregnancyRecord", "Pregnancy")
+                        .WithMany("AntenatalVisits")
+                        .HasForeignKey("PregnancyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Pregnancy");
+                });
+
             modelBuilder.Entity("RuralHealthcare.Core.Entities.Appointment", b =>
                 {
                     b.HasOne("RuralHealthcare.Core.Entities.Clinic", "Clinic")
@@ -469,6 +1010,77 @@ namespace RuralHealthcare.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Clinic");
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.AuditLog", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.ClinicQueueEntry", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.Appointment", "Appointment")
+                        .WithMany()
+                        .HasForeignKey("AppointmentId");
+
+                    b.HasOne("RuralHealthcare.Core.Entities.Clinic", "Clinic")
+                        .WithMany("QueueEntries")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RuralHealthcare.Core.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.CommunityHealthWorker", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId");
+
+                    b.HasOne("RuralHealthcare.Core.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.CommunityHealthWorkerVisit", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.CommunityHealthWorker", "HealthWorker")
+                        .WithMany("Visits")
+                        .HasForeignKey("HealthWorkerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RuralHealthcare.Core.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("HealthWorker");
 
                     b.Navigation("Patient");
                 });
@@ -493,6 +1105,25 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.MedicationAdherenceAlert", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.Medication", "Medication")
+                        .WithMany()
+                        .HasForeignKey("MedicationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RuralHealthcare.Core.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Medication");
+
+                    b.Navigation("Patient");
+                });
+
             modelBuilder.Entity("RuralHealthcare.Core.Entities.MedicationLog", b =>
                 {
                     b.HasOne("RuralHealthcare.Core.Entities.Medication", "Medication")
@@ -502,6 +1133,26 @@ namespace RuralHealthcare.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Medication");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.MedicationStockForecast", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.Clinic", "Clinic")
+                        .WithMany("StockForecasts")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.NotificationQueue", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("RuralHealthcare.Core.Entities.PasswordResetToken", b =>
@@ -524,11 +1175,77 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.Navigation("Clinic");
                 });
 
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.PregnancyRecord", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.Patient", "Patient")
+                        .WithMany("PregnancyRecords")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.Referral", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.Clinic", null)
+                        .WithMany("ReferralsOrigin")
+                        .HasForeignKey("ClinicId");
+
+                    b.HasOne("RuralHealthcare.Core.Entities.User", "CreatedBy")
+                        .WithMany()
+                        .HasForeignKey("CreatedById");
+
+                    b.HasOne("RuralHealthcare.Core.Entities.Clinic", "FromClinic")
+                        .WithMany()
+                        .HasForeignKey("FromClinicId");
+
+                    b.HasOne("RuralHealthcare.Core.Entities.Patient", "Patient")
+                        .WithMany("Referrals")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RuralHealthcare.Core.Entities.Clinic", "ToClinic")
+                        .WithMany()
+                        .HasForeignKey("ToClinicId");
+
+                    b.Navigation("CreatedBy");
+
+                    b.Navigation("FromClinic");
+
+                    b.Navigation("Patient");
+
+                    b.Navigation("ToClinic");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.VitalSign", b =>
+                {
+                    b.HasOne("RuralHealthcare.Core.Entities.Patient", "Patient")
+                        .WithMany("VitalSigns")
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Patient");
+                });
+
             modelBuilder.Entity("RuralHealthcare.Core.Entities.Clinic", b =>
                 {
                     b.Navigation("Appointments");
 
                     b.Navigation("Patients");
+
+                    b.Navigation("QueueEntries");
+
+                    b.Navigation("ReferralsOrigin");
+
+                    b.Navigation("StockForecasts");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.CommunityHealthWorker", b =>
+                {
+                    b.Navigation("Visits");
                 });
 
             modelBuilder.Entity("RuralHealthcare.Core.Entities.Medication", b =>
@@ -543,6 +1260,17 @@ namespace RuralHealthcare.Infrastructure.Migrations
                     b.Navigation("EmergencyCalls");
 
                     b.Navigation("Medications");
+
+                    b.Navigation("PregnancyRecords");
+
+                    b.Navigation("Referrals");
+
+                    b.Navigation("VitalSigns");
+                });
+
+            modelBuilder.Entity("RuralHealthcare.Core.Entities.PregnancyRecord", b =>
+                {
+                    b.Navigation("AntenatalVisits");
                 });
 #pragma warning restore 612, 618
         }

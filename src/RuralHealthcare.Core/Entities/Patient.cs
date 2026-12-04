@@ -24,10 +24,17 @@ public class Patient
     
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
+
+    // Risk scoring (0-100, calculated nightly)
+    public int RiskScore { get; set; } = 0;
+    public DateTime? RiskScoreCalculatedAt { get; set; }
     
     // Navigation
     public Clinic? Clinic { get; set; }
     public ICollection<Medication> Medications { get; set; } = new List<Medication>();
     public ICollection<Appointment> Appointments { get; set; } = new List<Appointment>();
     public ICollection<EmergencyCall> EmergencyCalls { get; set; } = new List<EmergencyCall>();
+    public ICollection<VitalSign> VitalSigns { get; set; } = new List<VitalSign>();
+    public ICollection<Referral> Referrals { get; set; } = new List<Referral>();
+    public ICollection<PregnancyRecord> PregnancyRecords { get; set; } = new List<PregnancyRecord>();
 }

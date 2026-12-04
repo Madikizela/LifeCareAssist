@@ -2,156 +2,239 @@
 @model PatientDetailsModel
 @{
     ViewData["Title"] = $"{Model.Patient.FirstName} {Model.Patient.LastName}";
+    var initials = $"{Model.Patient.FirstName[0]}{Model.Patient.LastName[0]}".ToUpper();
+    var age = DateTime.Now.Year - Model.Patient.DateOfBirth.Year;
 }
 
+<!-- Back link + header -->
 <div class="mb-6">
-    <a href="/patients" class="text-blue-600 hover:underline mb-4 inline-block">← Back to Patients</a>
-    <div class="flex justify-between items-start">
-        <div>
-            <h1 class="text-3xl font-bold">@Model.Patient.FirstName @Model.Patient.LastName</h1>
-            <p class="text-gray-600">ID: @Model.Patient.IdNumber</p>
+    <a href="/patients" class="inline-flex items-center gap-1 text-sm text-gray-500 hover:text-green-700 transition-colors mb-4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+        Back to Patients
+    </a>
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+        <div class="flex items-center gap-4">
+            <div class="avatar flex-shrink-0" style="width:4rem;height:4rem;font-size:1.25rem">@initials</div>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900" style="font-family:'Sora',sans-serif">@Model.Patient.FirstName @Model.Patient.LastName</h1>
+                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                    <span class="text-sm text-gray-500">ID: @Model.Patient.IdNumber</span>
+                    <span class="text-gray-300">·</span>
+                    <span class="text-sm text-gray-500">@age years</span>
+                    <span class="text-gray-300">·</span>
+                    <span class="badge badge-info text-xs">@Model.Patient.PreferredLanguage.ToUpper()</span>
+                    @if (Model.Patient.ChronicConditions.Any())
+                    {
+                        <span class="badge badge-warning text-xs">@Model.Patient.ChronicConditions.Count chronic condition@(Model.Patient.ChronicConditions.Count > 1 ? "s" : "")</span>
+                    }
+                </div>
+            </div>
         </div>
         <div class="flex gap-2">
-            <a href="/patients/@Model.Patient.Id/edit" class="btn btn-primary">Edit</a>
-            <button onclick="callEmergency()" class="btn btn-danger">🚑 Emergency</button>
+            <a href="/patients/edit?id=@Model.Patient.Id" class="btn btn-secondary text-sm">Edit</a>
+            <a href="/emergency/create?patientId=@Model.Patient.Id" class="btn btn-danger text-sm">🚑 Emergency</a>
         </div>
     </div>
 </div>
 
+<!-- Tab-style quick links -->
+<div class="flex gap-2 mb-6 flex-wrap">
+    @foreach (var link in new[] {
+        new { Label = "Personal", Href = "#personal" },
+        new { Label = "Medical", Href = "#medical" },
+        new { Label = "Medications", Href = "#medications" },
+        new { Label = "Vitals", Href = $"/patients/vitalsigns?patientId={Model.Patient.Id}" },
+        new { Label = "Referrals", Href = $"/patients/referrals?patientId={Model.Patient.Id}" },
+    })
+    {
+        <a href="@link.Href" class="px-4 py-2 rounded-lg text-sm font-medium text-gray-500 bg-white border border-gray-200 hover:border-green-300 hover:text-green-700 transition-colors">@link.Label</a>
+    }
+</div>
+
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 space-y-6">
-        <div class="card">
-            <h2 class="text-xl font-bold mb-4">Personal Information</h2>
+    <!-- Main column -->
+    <div class="lg:col-span-2 space-y-5">
+
+        <!-- Personal information -->
+        <div class="card p-6" id="personal">
+            <h2 class="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-gray-400"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Personal Information
+            </h2>
             <dl class="grid grid-cols-2 gap-4">
                 <div>
-                    <dt class="text-sm text-gray-600">Date of Birth</dt>
-                    <dd class="font-medium">@Model.Patient.DateOfBirth.ToString("dd MMM yyyy")</dd>
+                    <dt class="text-xs text-gray-400 mb-0.5">Date of Birth</dt>
+                    <dd class="font-semibold text-sm text-gray-800">@Model.Patient.DateOfBirth.ToString("dd MMM yyyy")</dd>
                 </div>
                 <div>
-                    <dt class="text-sm text-gray-600">Age</dt>
-                    <dd class="font-medium">@((DateTime.Now.Year - Model.Patient.DateOfBirth.Year)) years</dd>
+                    <dt class="text-xs text-gray-400 mb-0.5">Age</dt>
+                    <dd class="font-semibold text-sm text-gray-800">@age years</dd>
                 </div>
                 <div>
-                    <dt class="text-sm text-gray-600">Phone</dt>
-                    <dd class="font-medium">@Model.Patient.PhoneNumber</dd>
+                    <dt class="text-xs text-gray-400 mb-0.5">Phone</dt>
+                    <dd class="text-sm"><a href="tel:@Model.Patient.PhoneNumber" class="font-semibold text-gray-800 hover:text-green-700">@Model.Patient.PhoneNumber</a></dd>
                 </div>
                 <div>
-                    <dt class="text-sm text-gray-600">Language</dt>
-                    <dd class="font-medium">@Model.Patient.PreferredLanguage.ToUpper()</dd>
+                    <dt class="text-xs text-gray-400 mb-0.5">Language</dt>
+                    <dd><span class="badge badge-info">@Model.Patient.PreferredLanguage.ToUpper()</span></dd>
                 </div>
+                @if (!string.IsNullOrEmpty(Model.Patient.AlternativePhoneNumber))
+                {
+                    <div>
+                        <dt class="text-xs text-gray-400 mb-0.5">Alt. Phone</dt>
+                        <dd class="text-sm"><a href="tel:@Model.Patient.AlternativePhoneNumber" class="font-semibold text-gray-800 hover:text-green-700">@Model.Patient.AlternativePhoneNumber</a></dd>
+                    </div>
+                }
                 <div class="col-span-2">
-                    <dt class="text-sm text-gray-600">Address</dt>
-                    <dd class="font-medium">@(Model.Patient.HomeAddress ?? "Not provided")</dd>
+                    <dt class="text-xs text-gray-400 mb-0.5">Home Address</dt>
+                    <dd class="font-semibold text-sm text-gray-800">@(Model.Patient.HomeAddress ?? "Not provided")</dd>
                 </div>
             </dl>
         </div>
 
-        <div class="card">
-            <h2 class="text-xl font-bold mb-4">Medical Information</h2>
-            <div class="space-y-4">
+        <!-- Medical information -->
+        <div class="card p-6" id="medical">
+            <h2 class="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-gray-400"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                Medical Information
+            </h2>
+            <div class="space-y-5">
                 <div>
-                    <h3 class="text-sm font-semibold text-gray-600 mb-2">Chronic Conditions</h3>
-                    @if (Model.Patient.ChronicConditions.Any())
-                    {
-                        <div class="flex flex-wrap gap-2">
-                            @foreach (var condition in Model.Patient.ChronicConditions)
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">Chronic Conditions</h3>
+                    <div class="flex flex-wrap gap-2">
+                        @if (Model.Patient.ChronicConditions.Any())
+                        {
+                            @foreach (var c in Model.Patient.ChronicConditions)
                             {
-                                <span class="px-3 py-1 bg-orange-100 text-orange-800 rounded-full text-sm">@condition</span>
+                                <span class="badge badge-warning">@c</span>
                             }
-                        </div>
-                    }
-                    else
-                    {
-                        <p class="text-gray-400">None recorded</p>
-                    }
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-gray-600 mb-2">Allergies</h3>
-                    @if (Model.Patient.Allergies.Any())
-                    {
-                        <div class="flex flex-wrap gap-2">
-                            @foreach (var allergy in Model.Patient.Allergies)
-                            {
-                                <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm">⚠️ @allergy</span>
-                            }
-                        </div>
-                    }
-                    else
-                    {
-                        <p class="text-gray-400">None recorded</p>
-                    }
-                </div>
-                <div>
-                    <h3 class="text-sm font-semibold text-gray-600 mb-2">Blood Type</h3>
-                    <p class="font-medium">@(Model.Patient.BloodType ?? "Unknown")</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="card">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-bold">Active Medications</h2>
-                <a href="/medications/create?patientId=@Model.Patient.Id" class="btn btn-secondary text-sm">+ Add Medication</a>
-            </div>
-            <div class="space-y-3">
-                @foreach (var med in Model.Medications)
-                {
-                    <div class="p-4 bg-gray-50 rounded-lg">
-                        <div class="flex justify-between items-start">
-                            <div>
-                                <h3 class="font-semibold">@med.Name</h3>
-                                <p class="text-sm text-gray-600">@med.Dosage - @med.Frequency</p>
-                                <p class="text-xs text-gray-500 mt-1">Times: @string.Join(", ", med.ReminderTimes.Select(t => t.ToString("HH:mm")))</p>
-                            </div>
-                            <a href="/medications/@med.Id" class="text-blue-600 text-sm hover:underline">View</a>
-                        </div>
+                        }
+                        else
+                        {
+                            <span class="text-sm text-gray-400">None recorded</span>
+                        }
                     </div>
-                }
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-2">Allergies</h3>
+                    <div class="flex flex-wrap gap-2">
+                        @if (Model.Patient.Allergies.Any())
+                        {
+                            @foreach (var a in Model.Patient.Allergies)
+                            {
+                                <span class="badge badge-danger">⚠ @a</span>
+                            }
+                        }
+                        else
+                        {
+                            <span class="text-sm text-gray-400">None recorded</span>
+                        }
+                    </div>
+                </div>
+                <div class="flex gap-6">
+                    <div>
+                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Blood Type</h3>
+                        <span class="badge badge-info text-sm font-bold">@(Model.Patient.BloodType ?? "Unknown")</span>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div class="space-y-6">
-        <div class="card bg-red-50 border-2 border-red-200">
-            <h2 class="text-lg font-bold mb-3">Emergency Contact</h2>
-            @if (!string.IsNullOrEmpty(Model.Patient.EmergencyContactName))
+        <!-- Active medications -->
+        <div class="card p-6" id="medications">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4 text-gray-400"><path d="M9 3H5a2 2 0 00-2 2v4"/><path d="M9 3h10a2 2 0 012 2v4"/><path d="M9 3v18"/><path d="M5 21h14a2 2 0 002-2v-4"/></svg>
+                    Active Medications
+                </h2>
+                <a href="/medications/create?patientId=@Model.Patient.Id" class="btn btn-secondary text-xs py-1.5">+ Add</a>
+            </div>
+            @if (!Model.Medications.Any())
             {
-                <p class="font-medium">@Model.Patient.EmergencyContactName</p>
-                <p class="text-sm text-gray-600">@Model.Patient.EmergencyContactPhone</p>
+                <div class="empty-state py-6">
+                    <div class="empty-icon text-2xl">💊</div>
+                    <p class="text-sm">No active medications</p>
+                </div>
             }
             else
             {
-                <p class="text-gray-400">Not provided</p>
+                <div class="space-y-3">
+                    @foreach (var med in Model.Medications)
+                    {
+                        <div class="flex items-center justify-between p-4 rounded-xl" style="background:#F8FAFC;border:1px solid #E2E8F0">
+                            <div>
+                                <p class="font-semibold text-sm text-gray-900">@med.Name</p>
+                                <p class="text-xs text-gray-500 mt-0.5">@med.Dosage · @med.Frequency.Replace("_"," ") · @string.Join(", ", med.ReminderTimes.Select(t => t.ToString("HH:mm")))</p>
+                            </div>
+                            <span class="badge badge-success text-xs">Active</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="space-y-5">
+
+        <!-- Emergency contact -->
+        <div class="card p-5" style="border:1.5px solid #FECACA;background:#FFF5F5">
+            <h2 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#DC2626" stroke-width="2" class="w-4 h-4"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.8a19.79 19.79 0 01-3.07-8.67A2 2 0 012 .18h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+                Emergency Contact
+            </h2>
+            @if (!string.IsNullOrEmpty(Model.Patient.EmergencyContactName))
+            {
+                <p class="font-semibold text-sm text-gray-800">@Model.Patient.EmergencyContactName</p>
+                <a href="tel:@Model.Patient.EmergencyContactPhone" class="text-sm text-red-600 hover:underline font-medium mt-0.5 block">@Model.Patient.EmergencyContactPhone</a>
+            }
+            else
+            {
+                <p class="text-sm text-gray-400">Not provided</p>
+                <a href="/patients/edit?id=@Model.Patient.Id" class="text-xs text-red-500 hover:underline mt-1 block">+ Add contact →</a>
             }
         </div>
 
-        <div class="card">
-            <h2 class="text-lg font-bold mb-3">Quick Actions</h2>
+        <!-- Quick actions -->
+        <div class="card p-5">
+            <h2 class="text-sm font-bold text-gray-700 mb-3">Quick Actions</h2>
             <div class="space-y-2">
-                <a href="/appointments/create?patientId=@Model.Patient.Id" class="block w-full btn btn-primary text-center">
-                    📅 Schedule Appointment
+                <a href="/appointments/create?patientId=@Model.Patient.Id" class="flex items-center gap-2.5 w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors" style="background:#F0FAF7;color:#0D7A5F;border:1px solid #B2D8CF" onmouseover="this.style.background='#D1EEE6'" onmouseout="this.style.background='#F0FAF7'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    Schedule Appointment
                 </a>
-                <a href="/medications/create?patientId=@Model.Patient.Id" class="block w-full btn btn-secondary text-center">
-                    💊 Add Medication
+                <a href="/medications/create?patientId=@Model.Patient.Id" class="flex items-center gap-2.5 w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors" style="background:#EEF2FF;color:#3730A3;border:1px solid #C7D2FE" onmouseover="this.style.background='#E0E7FF'" onmouseout="this.style.background='#EEF2FF'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M9 3H5a2 2 0 00-2 2v4"/><path d="M9 3h10a2 2 0 012 2v4"/><path d="M9 3v18"/></svg>
+                    Add Medication
                 </a>
-                <button onclick="sendReminder()" class="block w-full btn bg-blue-100 text-blue-800 hover:bg-blue-200">
-                    📱 Send Reminder
-                </button>
+                <a href="/patients/vitalsigns?patientId=@Model.Patient.Id" class="flex items-center gap-2.5 w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors" style="background:#F0F9FF;color:#0369A1;border:1px solid #BAE6FD" onmouseover="this.style.background='#E0F2FE'" onmouseout="this.style.background='#F0F9FF'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    Record Vital Signs
+                </a>
+                <a href="/patients/referrals?patientId=@Model.Patient.Id" class="flex items-center gap-2.5 w-full px-4 py-3 rounded-xl text-sm font-semibold transition-colors" style="background:#FFF7ED;color:#9A3412;border:1px solid #FED7AA" onmouseover="this.style.background='#FFEDD5'" onmouseout="this.style.background='#FFF7ED'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+                    Create Referral
+                </a>
+                <a href="/emergency/create?patientId=@Model.Patient.Id" class="flex items-center gap-2.5 w-full px-4 py-3 rounded-xl text-sm font-semibold text-white transition-all" style="background:linear-gradient(135deg,#DC2626,#B91C1C)" onmouseover="this.style.background='#B91C1C'" onmouseout="this.style.background='linear-gradient(135deg,#DC2626,#B91C1C)'">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-4 h-4"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                    Emergency Call
+                </a>
+            </div>
+        </div>
+
+        <!-- Record summary -->
+        <div class="card p-5">
+            <h2 class="text-sm font-bold text-gray-700 mb-3">Record Summary</h2>
+            <div class="space-y-2.5 text-sm">
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Registered</span>
+                    <span class="font-semibold text-gray-700">@Model.Patient.CreatedAt.ToString("dd MMM yyyy")</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-gray-500">Active medications</span>
+                    <span class="font-semibold text-gray-700">@Model.Medications.Count</span>
+                </div>
             </div>
         </div>
     </div>
 </div>
-
-@section Scripts {
-<script>
-    function callEmergency() {
-        if (confirm('Call emergency services for this patient?')) {
-            window.location.href = '/emergency/create?patientId=@Model.Patient.Id';
-        }
-    }
-    
-    function sendReminder() {
-        alert('Reminder sent to patient');
-    }
-</script>
-}

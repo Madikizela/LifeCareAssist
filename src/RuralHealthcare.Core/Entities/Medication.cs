@@ -31,3 +31,18 @@ public class MedicationLog
     
     public Medication Medication { get; set; } = null!;
 }
+
+public class MedicationAdherenceAlert
+{
+    public Guid Id { get; set; }
+    public Guid PatientId { get; set; }
+    public Guid MedicationId { get; set; }
+    public int ConsecutiveMissedDoses { get; set; }
+    public string AlertLevel { get; set; } = "patient"; // patient, caregiver, clinic
+    public bool SmsSent { get; set; } = false;
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ResolvedAt { get; set; }
+
+    public Patient Patient { get; set; } = null!;
+    public Medication Medication { get; set; } = null!;
+}

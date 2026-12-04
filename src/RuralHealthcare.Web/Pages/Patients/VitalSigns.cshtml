@@ -1,0 +1,190 @@
+@page
+@model RuralHealthcare.Web.Pages.Patients.VitalSignsModel
+@{
+    ViewData["Title"] = "Vital Signs — " + Model.Patient?.FirstName + " " + Model.Patient?.LastName;
+}
+
+<div class="flex items-center justify-between mb-6">
+    <div>
+        <a href="/patients/@Model.PatientId" class="text-sm text-gray-500 hover:text-primary">← Back to Patient</a>
+        <h1 class="text-3xl font-bold mt-1">📊 Vital Signs</h1>
+        <p class="text-gray-500">@Model.Patient?.FirstName @Model.Patient?.LastName</p>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 text-green-700">✅ @TempData["Success"]</div>
+}
+
+@if (Model.LatestReading?.IsAbnormal == true)
+{
+    <div class="bg-red-50 border border-red-300 rounded-lg p-4 mb-6">
+        <p class="font-bold text-red-700">⚠ Abnormal Reading Detected</p>
+        <p class="text-red-600 text-sm mt-1">@Model.LatestReading.AbnormalReason</p>
+    </div>
+}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div class="card">
+        <div class="p-6">
+            <h2 class="text-xl font-bold mb-4">Record New Reading</h2>
+            <form method="post">
+                <input type="hidden" name="PatientId" value="@Model.PatientId" />
+                @Html.AntiForgeryToken()
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Systolic BP (mmHg)</label>
+                        <input type="number" name="SystolicBp" class="w-full border rounded-lg px-3 py-2" placeholder="120" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Diastolic BP (mmHg)</label>
+                        <input type="number" name="DiastolicBp" class="w-full border rounded-lg px-3 py-2" placeholder="80" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Pulse (bpm)</label>
+                        <input type="number" step="0.1" name="PulseRate" class="w-full border rounded-lg px-3 py-2" placeholder="72" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Temperature (°C)</label>
+                        <input type="number" step="0.1" name="Temperature" class="w-full border rounded-lg px-3 py-2" placeholder="36.5" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Blood Glucose (mmol/L)</label>
+                        <input type="number" step="0.1" name="BloodGlucose" class="w-full border rounded-lg px-3 py-2" placeholder="5.5" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Weight (kg)</label>
+                        <input type="number" step="0.1" name="Weight" class="w-full border rounded-lg px-3 py-2" placeholder="70" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">O2 Saturation (%)</label>
+                        <input type="number" step="0.1" name="OxygenSaturation" class="w-full border rounded-lg px-3 py-2" placeholder="98" />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Notes</label>
+                        <input type="text" name="Notes" class="w-full border rounded-lg px-3 py-2" placeholder="Optional notes" />
+                    </div>
+                </div>
+                <button type="submit" class="mt-4 w-full bg-primary text-white py-2 rounded-lg font-semibold hover:bg-green-700 transition-colors">
+                    Save Reading
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @if (Model.LatestReading != null)
+    {
+        <div class="card">
+            <div class="p-6">
+                <h2 class="text-xl font-bold mb-4">Latest Reading
+                    <span class="text-sm font-normal text-gray-500">@Model.LatestReading.RecordedAt.ToString("dd MMM yyyy HH:mm")</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-4">
+                    @if (Model.LatestReading.SystolicBp.HasValue)
+                    {
+                        var bpColor = (Model.LatestReading.SystolicBp >= 180 || Model.LatestReading.DiastolicBp >= 110) ? "red"
+                                    : (Model.LatestReading.SystolicBp >= 140 || Model.LatestReading.DiastolicBp >= 90) ? "orange" : "green";
+                        <div class="rounded-lg p-3 text-center border" style="border-color: var(--color-@(bpColor)-200)">
+                            <p class="text-xs text-gray-500">Blood Pressure</p>
+                            <p class="text-2xl font-bold">@Model.LatestReading.SystolicBp/@Model.LatestReading.DiastolicBp</p>
+                            <p class="text-xs text-gray-400">mmHg</p>
+                        </div>
+                    }
+                    @if (Model.LatestReading.PulseRate.HasValue)
+                    {
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+                            <p class="text-xs text-gray-500">Pulse Rate</p>
+                            <p class="text-2xl font-bold text-blue-600">@Model.LatestReading.PulseRate</p>
+                            <p class="text-xs text-gray-400">bpm</p>
+                        </div>
+                    }
+                    @if (Model.LatestReading.Temperature.HasValue)
+                    {
+                        var tColor = Model.LatestReading.Temperature >= 39 ? "text-red-600 bg-red-50 border-red-200"
+                                   : Model.LatestReading.Temperature >= 37.5 ? "text-orange-600 bg-orange-50 border-orange-200"
+                                   : "text-green-600 bg-green-50 border-green-200";
+                        <div class="border rounded-lg p-3 text-center @tColor">
+                            <p class="text-xs text-gray-500">Temperature</p>
+                            <p class="text-2xl font-bold">@Model.LatestReading.Temperature°C</p>
+                        </div>
+                    }
+                    @if (Model.LatestReading.BloodGlucose.HasValue)
+                    {
+                        var gColor = Model.LatestReading.BloodGlucose >= 15 ? "text-red-600 bg-red-50 border-red-200"
+                                   : Model.LatestReading.BloodGlucose >= 7 ? "text-orange-600 bg-orange-50 border-orange-200"
+                                   : "text-green-600 bg-green-50 border-green-200";
+                        <div class="border rounded-lg p-3 text-center @gColor">
+                            <p class="text-xs text-gray-500">Blood Glucose</p>
+                            <p class="text-2xl font-bold">@Model.LatestReading.BloodGlucose</p>
+                            <p class="text-xs text-gray-400">mmol/L</p>
+                        </div>
+                    }
+                    @if (Model.LatestReading.OxygenSaturation.HasValue)
+                    {
+                        var o2Color = Model.LatestReading.OxygenSaturation <= 92
+                                    ? "text-red-600 bg-red-50 border-red-200" : "text-green-600 bg-green-50 border-green-200";
+                        <div class="border rounded-lg p-3 text-center @o2Color">
+                            <p class="text-xs text-gray-500">O2 Saturation</p>
+                            <p class="text-2xl font-bold">@Model.LatestReading.OxygenSaturation%</p>
+                        </div>
+                    }
+                    @if (Model.LatestReading.Weight.HasValue)
+                    {
+                        <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 text-center">
+                            <p class="text-xs text-gray-500">Weight</p>
+                            <p class="text-2xl font-bold text-gray-700">@Model.LatestReading.Weight kg</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (Model.Readings.Count > 1)
+{
+    <div class="card mt-8">
+        <div class="p-6">
+            <h2 class="text-xl font-bold mb-4">Reading History</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b text-left text-gray-500 text-xs uppercase">
+                            <th class="pb-2">Date</th>
+                            <th class="pb-2">BP</th>
+                            <th class="pb-2">Pulse</th>
+                            <th class="pb-2">Temp</th>
+                            <th class="pb-2">Glucose</th>
+                            <th class="pb-2">O2</th>
+                            <th class="pb-2">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Readings)
+                        {
+                            <tr class="border-b hover:bg-gray-50 @(r.IsAbnormal ? "bg-red-50" : "")">
+                                <td class="py-2">@r.RecordedAt.ToString("dd MMM HH:mm")</td>
+                                <td>@(r.SystolicBp.HasValue ? $"{r.SystolicBp}/{r.DiastolicBp}" : "—")</td>
+                                <td>@(r.PulseRate.HasValue ? $"{r.PulseRate} bpm" : "—")</td>
+                                <td>@(r.Temperature.HasValue ? $"{r.Temperature}°C" : "—")</td>
+                                <td>@(r.BloodGlucose.HasValue ? $"{r.BloodGlucose} mmol/L" : "—")</td>
+                                <td>@(r.OxygenSaturation.HasValue ? $"{r.OxygenSaturation}%" : "—")</td>
+                                <td>
+                                    @if (r.IsAbnormal)
+                                    {
+                                        <span class="text-xs text-red-600 font-semibold">⚠ Abnormal</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-xs text-green-600">✓ Normal</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}

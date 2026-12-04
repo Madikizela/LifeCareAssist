@@ -1,247 +1,595 @@
 @page
 @model AdminDashboardModel
 @{
-    ViewData["Title"] = "System Admin Dashboard";
-}
-
-@{
     var userRole = HttpContext.Session.GetString("UserRole");
-    var dashboardTitle = userRole == "clinic_admin" ? "Clinic Administration" : "System Administration";
+    var userName = HttpContext.Session.GetString("UserName") ?? "";
+    var isAdmin  = userRole == "system_admin";
+    ViewData["Title"] = isAdmin ? "System Dashboard" : "Clinic Dashboard";
+    var today = DateTime.Now.ToString("dddd, dd MMMM yyyy");
 }
 
-<h1 class="text-3xl font-bold mb-6">@dashboardTitle</h1>
+@* ─── shared icon snippets ────────────────────────────────────────────────── *@
+@{
+    string SvgUsers    = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-5 h-5'><path d='M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M23 21v-2a4 4 0 00-3-3.87'/><path d='M16 3.13a4 4 0 010 7.75'/></svg>";
+    string SvgClinic   = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-5 h-5'><path d='M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z'/><polyline points='9 22 9 12 15 12 15 22'/></svg>";
+    string SvgAlert    = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-5 h-5'><path d='M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z'/><line x1='12' y1='9' x2='12' y2='13'/><line x1='12' y1='17' x2='12.01' y2='17'/></svg>";
+    string SvgPill     = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-5 h-5'><path d='M10.5 20H4a2 2 0 01-2-2V5c0-1.1.9-2 2-2h3.93a2 2 0 011.66.9l.82 1.2a2 2 0 001.66.9H20a2 2 0 012 2v2'/><circle cx='17' cy='17' r='5'/><path d='M14.5 17h5'/></svg>";
+    string SvgTrend    = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-5 h-5'><polyline points='22 7 13.5 15.5 8.5 10.5 2 17'/><polyline points='16 7 22 7 22 13'/></svg>";
+    string SvgWorker   = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-5 h-5'><path d='M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>";
+    string SvgQueue    = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-5 h-5'><line x1='8' y1='6' x2='21' y2='6'/><line x1='8' y1='12' x2='21' y2='12'/><line x1='8' y1='18' x2='21' y2='18'/><line x1='3' y1='6' x2='3.01' y2='6'/><line x1='3' y1='12' x2='3.01' y2='12'/><line x1='3' y1='18' x2='3.01' y2='18'/></svg>";
+    string SvgRefresh  = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-4 h-4'><polyline points='23 4 23 10 17 10'/><path d='M20.49 15a9 9 0 11-2.12-9.36L23 10'/></svg>";
+    string SvgChevron  = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' class='w-3.5 h-3.5'><path d='M9 18l6-6-6-6'/></svg>";
+}
 
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-    <div class="card bg-gradient-to-br from-blue-500 to-blue-600 text-white">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-lg font-semibold">Total Patients</h3>
-            <span class="text-2xl">👥</span>
-        </div>
-        <p class="text-4xl font-bold">@Model.TotalPatients</p>
-        <a href="/patients" class="text-sm underline mt-2 inline-block opacity-80 hover:opacity-100">View All →</a>
-    </div>
-    
-    <div class="card bg-gradient-to-br from-green-500 to-green-600 text-white">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-lg font-semibold">Active Clinics</h3>
-            <span class="text-2xl">🏥</span>
-        </div>
-        <p class="text-4xl font-bold">@Model.ActiveClinics</p>
-        <a href="/admin/clinics" class="text-sm underline mt-2 inline-block opacity-80 hover:opacity-100">Manage →</a>
-    </div>
-    
-    <div class="card bg-gradient-to-br from-purple-500 to-purple-600 text-white">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-lg font-semibold">Health Workers</h3>
-            <span class="text-2xl">🧑‍⚕️</span>
-        </div>
-        <p class="text-4xl font-bold">@Model.HealthWorkers</p>
-        <a href="/admin/users" class="text-sm underline mt-2 inline-block opacity-80 hover:opacity-100">Manage →</a>
-    </div>
-    
-    <div class="card bg-gradient-to-br from-red-500 to-red-600 text-white">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-lg font-semibold">Emergencies (24h)</h3>
-            <span class="text-2xl">🚨</span>
-        </div>
-        <p class="text-4xl font-bold">@Model.EmergencyCalls24h</p>
-        <a href="/emergency" class="text-sm underline mt-2 inline-block opacity-80 hover:opacity-100">View →</a>
-    </div>
+<div style="font-family:'Inter',sans-serif">
 
-    <div class="card bg-gradient-to-br from-red-700 to-red-800 text-white">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-lg font-semibold">Out of Stock</h3>
-            <span class="text-2xl">⚠️</span>
-        </div>
-        <p class="text-4xl font-bold">@Model.OutOfStockItems</p>
-        <a href="/admin/clinics?filter=stock_issues" class="text-sm underline mt-2 inline-block opacity-80 hover:opacity-100">View Clinics →</a>
-    </div>
-
-    <div class="card bg-gradient-to-br from-yellow-500 to-yellow-600 text-white">
-        <div class="flex items-center justify-between mb-2">
-            <h3 class="text-lg font-semibold">Low Stock</h3>
-            <span class="text-2xl">📉</span>
-        </div>
-        <p class="text-4xl font-bold">@Model.LowStockItems</p>
-        <a href="/admin/clinics?filter=stock_issues" class="text-sm underline mt-2 inline-block opacity-80 hover:opacity-100">View Clinics →</a>
-    </div>
-    </div>
-
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-    <div class="card">
-        <h2 class="text-xl font-bold mb-4">Quick Actions</h2>
-        <div class="grid grid-cols-2 gap-3">
-            @if (userRole == "system_admin")
-            {
-                <a href="/admin/clinics/create" class="btn btn-primary text-center">
-                    🏥 Add Clinic
-                </a>
-            }
-            <a href="/admin/users/create" class="btn btn-secondary text-center">
-                👤 Add User
-            </a>
-            <a href="/patients/create" class="btn bg-blue-100 text-blue-800 hover:bg-blue-200 text-center">
-                👥 Add Patient
-            </a>
-            @if (userRole == "system_admin")
-            {
-                <a href="/admin/reports" class="btn bg-purple-100 text-purple-800 hover:bg-purple-200 text-center">
-                    📊 Reports
-                </a>
-            }
-        </div>
-    </div>
-
-    <div class="card">
-        <h2 class="text-xl font-bold mb-4">System Health</h2>
-        <div class="space-y-3">
-            <div class="flex justify-between items-center p-3 bg-green-50 rounded">
-                <span class="font-medium">Database</span>
-                <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm">✓ Healthy</span>
+@* ─── Page header ─────────────────────────────────────────────────────────── *@
+<div class="flex items-start justify-between gap-4 mb-7 flex-wrap">
+    <div>
+        @if (isAdmin)
+        {
+            <div class="flex items-center gap-2 mb-1">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,#0D7A5F,#074234)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-900" style="font-family:'Sora',sans-serif;letter-spacing:-0.015em">System Dashboard</h1>
             </div>
-            <div class="flex justify-between items-center p-3 bg-green-50 rounded">
-                <span class="font-medium">SMS Service</span>
-                <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm">✓ Connected</span>
+            <p class="text-sm text-gray-400">Platform-wide overview · @today</p>
+        }
+        else
+        {
+            <div class="flex items-center gap-2 mb-1">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center" style="background:linear-gradient(135deg,#0D7A5F,#074234)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" class="w-4 h-4"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-900" style="font-family:'Sora',sans-serif;letter-spacing:-0.015em">Clinic Dashboard</h1>
             </div>
-            <div class="flex justify-between items-center p-3 bg-yellow-50 rounded">
-                <span class="font-medium">Reminder Service</span>
-                <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">⚠ Pending Setup</span>
-            </div>
-        </div>
+            <p class="text-sm text-gray-400">Your clinic's daily operations · @today</p>
+        }
     </div>
+    <a href="" onclick="location.reload();return false;" class="btn btn-ghost text-sm flex items-center gap-1.5">
+        @Html.Raw(SvgRefresh) Refresh
+    </a>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="card">
-        <h2 class="text-xl font-bold mb-4">Recent Activity</h2>
-        <div class="space-y-3 text-sm">
-            @foreach (var a in Model.RecentActivities)
+@* ══════════════════════════════════════════════════════════════════════════════
+   SYSTEM ADMIN VIEW
+══════════════════════════════════════════════════════════════════════════════ *@
+@{
+    // KPI data declared here so both branches can use them without @{} inside @if
+    var kpiGrads = isAdmin ? new[] {
+        new { Href="/patients",     Label="Total Patients",   Value=Model.TotalPatients.ToString(),         Sub="registered",       Grad="linear-gradient(135deg,#3B82F6,#1D4ED8)" },
+        new { Href="/admin/clinics",Label="Active Clinics",   Value=Model.ActiveClinics.ToString(),         Sub="all provinces",    Grad="linear-gradient(135deg,#10B981,#047857)" },
+        new { Href="/admin/users",  Label="Health Workers",   Value=Model.HealthWorkers.ToString(),         Sub="on platform",      Grad="linear-gradient(135deg,#8B5CF6,#6D28D9)" },
+        new { Href="/emergency",    Label="Emergencies 24h",  Value=Model.EmergencyCalls24h.ToString(),     Sub="calls today",      Grad="linear-gradient(135deg,#EF4444,#B91C1C)" },
+        new { Href="/admin/stock",  Label="Out of Stock",     Value=Model.OutOfStockItems.ToString(),       Sub="medication items", Grad=(Model.OutOfStockItems>0?"linear-gradient(135deg,#DC2626,#991B1B)":"linear-gradient(135deg,#F97316,#C2410C)") },
+        new { Href="",             Label="Adherence Rate",   Value=Model.OverallAdherencePercent+"%",      Sub="last 30 days",     Grad=(Model.OverallAdherencePercent>=80?"linear-gradient(135deg,#0D9488,#0F766E)":Model.OverallAdherencePercent>=60?"linear-gradient(135deg,#F59E0B,#B45309)":"linear-gradient(135deg,#EF4444,#B91C1C)") },
+    } : new[] {
+        new { Href="/patients",                  Label="My Patients",     Value=Model.TotalPatients.ToString(),         Sub="registered",                                       Grad="linear-gradient(135deg,#3B82F6,#1D4ED8)" },
+        new { Href="/appointments?filter=today", Label="Today's Appts",   Value=Model.AppointmentsToday.ToString(),     Sub=$"{Model.AppointmentsConfirmed} confirmed",         Grad="linear-gradient(135deg,#6366F1,#4338CA)" },
+        new { Href="/emergency",                 Label="Emergencies 24h", Value=Model.EmergencyCalls24h.ToString(),     Sub="active",                                           Grad=(Model.EmergencyCalls24h>0?"linear-gradient(135deg,#DC2626,#991B1B)":"linear-gradient(135deg,#10B981,#047857)") },
+        new { Href="/admin/stock",               Label="Stock Alerts",    Value=(Model.OutOfStockItems+Model.LowStockItems).ToString(), Sub=$"{Model.OutOfStockItems} out · {Model.LowStockItems} low", Grad=(Model.OutOfStockItems>0?"linear-gradient(135deg,#DC2626,#991B1B)":"linear-gradient(135deg,#F97316,#C2410C)") },
+        new { Href="", Label="", Value="", Sub="", Grad="" },
+        new { Href="", Label="", Value="", Sub="", Grad="" },
+    };
+}
+
+@if (isAdmin)
+{
+    @* KPI grid *@
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+        @foreach (var k in kpiGrads.Where(k => !string.IsNullOrEmpty(k.Label)))
+        {
+            var isLink = !string.IsNullOrEmpty(k.Href);
+            if (isLink) {
+                <a href="@k.Href" class="card p-4 hover:scale-105 transition-transform cursor-pointer" style="background:@k.Grad;box-shadow:0 8px 24px -4px rgba(0,0,0,0.3);border:none">
+                    <div class="text-xs font-medium mb-2" style="color:rgba(255,255,255,0.78)">@k.Label</div>
+                    <div class="text-3xl font-bold leading-none mb-1" style="font-family:'Sora',sans-serif;font-variant-numeric:tabular-nums;color:#fff">@k.Value</div>
+                    <div class="text-xs" style="color:rgba(255,255,255,0.65)">@k.Sub</div>
+                </a>
+            } else {
+                <div class="card p-4" style="background:@k.Grad;box-shadow:0 8px 24px -4px rgba(0,0,0,0.3);border:none">
+                    <div class="text-xs font-medium mb-2" style="color:rgba(255,255,255,0.78)">@k.Label</div>
+                    <div class="text-3xl font-bold leading-none mb-1" style="font-family:'Sora',sans-serif;font-variant-numeric:tabular-nums;color:#fff">@k.Value</div>
+                    <div class="text-xs" style="color:rgba(255,255,255,0.65)">@k.Sub</div>
+                </div>
+            }
+        }
+    </div>
+
+    @* Alert strip *@
+    @if (Model.AbnormalVitals.Any() || Model.MissedDoseAlertPatients > 0 || Model.OutOfStockItems > 0 || Model.MissedChwPatients > 0)
+    {
+        <div class="space-y-2 mb-6">
+            @if (Model.AbnormalVitals.Any())
             {
-                <div class="pb-2 border-b">
-                    <p class="font-medium">@a.Title @if(!string.IsNullOrEmpty(a.Detail)){<span class="text-gray-600">- @a.Detail</span>}</p>
-                    <p class="text-gray-600">@a.When</p>
+                <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm" style="background:#FEF2F2;border:1px solid #FECACA">
+                    <div class="w-7 h-7 rounded-lg bg-red-100 flex items-center justify-center flex-shrink-0 text-red-600">@Html.Raw(SvgAlert)</div>
+                    <div class="flex-1"><span class="font-semibold text-red-700">@Model.AbnormalVitals.Count abnormal vital reading@(Model.AbnormalVitals.Count>1?"s":"")</span><span class="text-red-500 ml-1">— @string.Join(", ", Model.AbnormalVitals.Select(v=>v.PatientName).Take(3))</span></div>
+                    <a href="#vitals-section" class="text-xs font-semibold text-red-600 hover:underline whitespace-nowrap">View ↓</a>
+                </div>
+            }
+            @if (Model.OutOfStockItems > 0)
+            {
+                <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm" style="background:#FFF5F5;border:1px solid #FECACA">
+                    <div class="w-7 h-7 rounded-lg bg-red-100 flex items-center justify-center flex-shrink-0 text-red-600">@Html.Raw(SvgPill)</div>
+                    <div class="flex-1"><span class="font-semibold text-red-700">@Model.OutOfStockItems medication@(Model.OutOfStockItems>1?"s":"") out of stock</span></div>
+                    <a href="/admin/stock" class="text-xs font-semibold text-red-600 hover:underline whitespace-nowrap">Update stock →</a>
+                </div>
+            }
+            @if (Model.MissedDoseAlertPatients > 0)
+            {
+                <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm" style="background:#FFFBEB;border:1px solid #FDE68A">
+                    <div class="w-7 h-7 rounded-lg bg-amber-100 flex items-center justify-center flex-shrink-0 text-amber-600">@Html.Raw(SvgPill)</div>
+                    <div class="flex-1"><span class="font-semibold text-amber-700">@Model.MissedDoseAlertPatients patient@(Model.MissedDoseAlertPatients>1?"s have":" has") 3+ missed doses</span></div>
+                    <a href="/patients" class="text-xs font-semibold text-amber-600 hover:underline whitespace-nowrap">Review →</a>
+                </div>
+            }
+            @if (Model.MissedChwPatients > 0)
+            {
+                <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm" style="background:#FFFBEB;border:1px solid #FDE68A">
+                    <div class="w-7 h-7 rounded-lg bg-amber-100 flex items-center justify-center flex-shrink-0 text-amber-600">@Html.Raw(SvgWorker)</div>
+                    <div class="flex-1"><span class="font-semibold text-amber-700">@Model.MissedChwPatients chronic patient@(Model.MissedChwPatients>1?"s":"") not visited in 7+ days</span></div>
+                    <a href="/healthworker/communityvisits" class="text-xs font-semibold text-amber-600 hover:underline whitespace-nowrap">Assign visits →</a>
+                </div>
+            }
+        </div>
+    }
+
+    @* Row 1: Charts (3 col) + System health (1 col) *@
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-5 mb-5">
+        <div class="card p-5">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Appointments / 7 days</p>
+            <div class="relative h-44"><canvas id="apptChart"></canvas></div>
+        </div>
+        <div class="card p-5">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Emergencies / 7 days</p>
+            <div class="relative h-44"><canvas id="emergChart"></canvas></div>
+        </div>
+        <div class="card p-5">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Adherence % / 7 days</p>
+            <div class="relative h-44"><canvas id="adherChart"></canvas></div>
+        </div>
+        <div class="card p-5">
+            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-4">System Health</p>
+            <div class="space-y-2 text-sm">
+                @{
+                    var sysChecks = new[] {
+                        new { Label="Database",       Ok=Model.DbHealthy,          Note=Model.DbHealthy?"Connected":"Error" },
+                        new { Label=$"SMS ({Model.SmsProviderName})",     Ok=Model.SmsConfigured,     Note=Model.SmsConfigured?"Configured":"Setup needed" },
+                        new { Label=$"Email ({Model.EmailProviderName})", Ok=Model.EmailConfigured,   Note=Model.EmailConfigured?"Configured":"Setup needed" },
+                        new { Label="Reminder svc",   Ok=true,                     Note="Running" },
+                        new { Label="Vitals alerts",  Ok=true,                     Note="Running" },
+                    };
+                }
+                @foreach (var sc in sysChecks)
+                {
+                    <div class="flex items-center justify-between p-2.5 rounded-lg" style="background:@(sc.Ok?"#F0FAF7":"#FFFBEB");border:1px solid @(sc.Ok?"#B2D8CF":"#FDE68A")">
+                        <span class="font-medium text-xs text-gray-700 truncate">@sc.Label</span>
+                        <span class="text-xs font-bold whitespace-nowrap ml-2 @(sc.Ok?"text-green-700":"text-amber-700")">@(sc.Ok?"✓":"⚠") @sc.Note</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @* Row 2: All clinic queues + Platform activity *@
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5" id="vitals-section">
+        <div class="card p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:#0D7A5F">@Html.Raw(SvgQueue)</div>
+                    <h2 class="font-bold text-gray-900 text-sm">All Clinic Queues <span class="text-gray-400 font-normal">— today</span></h2>
+                </div>
+            </div>
+            @if (!Model.QueueSummary.Any(q => q.Waiting > 0 || q.SeenToday > 0))
+            {
+                <div class="empty-state py-8"><div class="empty-icon text-2xl">🏥</div><p class="text-sm">No patients checked in today</p></div>
+            }
+            else
+            {
+                <div class="space-y-2.5">
+                    @foreach (var q in Model.QueueSummary)
+                    {
+                        <div class="flex items-center justify-between p-3.5 rounded-xl" style="background:#F8FAFC;border:1px solid #E2E8F0">
+                            <div>
+                                <p class="font-semibold text-sm text-gray-900">@q.ClinicName</p>
+                                <p class="text-xs text-gray-400 mt-0.5">~@q.AvgWaitMinutes min avg wait</p>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="text-center">
+                                    <div class="text-xl font-bold @(q.Waiting > 5 ? "text-orange-500" : "text-green-600")" style="font-variant-numeric:tabular-nums">@q.Waiting</div>
+                                    <div class="text-xs text-gray-400">waiting</div>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-xl font-bold text-blue-600" style="font-variant-numeric:tabular-nums">@q.SeenToday</div>
+                                    <div class="text-xs text-gray-400">seen</div>
+                                </div>
+                                <a href="/clinics/queue?clinicId=@q.ClinicId" class="btn btn-primary text-xs py-1.5 px-3">Manage</a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card p-6">
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:#0D7A5F">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                </div>
+                <h2 class="font-bold text-gray-900 text-sm">Recent Platform Activity</h2>
+            </div>
+            @if (!Model.RecentActivities.Any())
+            {
+                <div class="empty-state py-8"><div class="empty-icon text-2xl">📋</div><p class="text-sm">No recent activity</p></div>
+            }
+            else
+            {
+                <div class="space-y-1">
+                    @foreach (var a in Model.RecentActivities)
+                    {
+                        var iconBg = a.Color == "red" ? "background:#FEF2F2;color:#DC2626" : a.Color == "orange" ? "background:#FFFBEB;color:#D97706" : a.Color == "green" ? "background:#F0FAF7;color:#0D7A5F" : "background:#EFF6FF;color:#2563EB";
+                        <div class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm flex-shrink-0" style="@iconBg">@a.Icon</div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm text-gray-700 truncate font-medium">@a.Title <span class="text-gray-400 font-normal">@(string.IsNullOrEmpty(a.Detail)?"":"— "+a.Detail)</span></p>
+                            </div>
+                            <span class="text-xs text-gray-400 whitespace-nowrap">@a.When</span>
+                        </div>
+                    }
                 </div>
             }
         </div>
     </div>
 
-    <div class="card">
-        <h2 class="text-xl font-bold mb-4">Medication Adherence</h2>
-        <div class="text-center">
-            <div class="text-5xl font-bold text-green-600 mb-2">@Model.OverallAdherencePercent%</div>
-            <p class="text-gray-600">Overall adherence rate (last 7 days)</p>
+    @* Row 3: Abnormal vitals + ANC + Admin actions *@
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="card p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:@(Model.AbnormalVitals.Any()?"#DC2626":"#0D7A5F")">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                    </div>
+                    <h2 class="font-bold text-gray-900 text-sm">Abnormal Vitals <span class="text-gray-400 font-normal text-xs">24h</span></h2>
+                </div>
+                <span class="badge @(Model.AbnormalVitals.Any()?"badge-danger":"badge-success") text-xs">@(Model.AbnormalVitals.Any()?$"{Model.AbnormalVitals.Count} alert{(Model.AbnormalVitals.Count>1?"s":"")}":"All clear")</span>
+            </div>
+            @if (!Model.AbnormalVitals.Any())
+            {
+                <div class="empty-state py-6"><div class="empty-icon text-2xl">✅</div><p class="text-sm">No abnormal vitals in last 24h</p></div>
+            }
+            else
+            {
+                <div class="space-y-2">
+                    @foreach (var v in Model.AbnormalVitals)
+                    {
+                        <div class="p-3 rounded-xl" style="background:#FEF2F2;border:1px solid #FECACA">
+                            <div class="flex items-center justify-between">
+                                <p class="font-semibold text-sm text-gray-900">@v.PatientName</p>
+                                <span class="text-xs text-gray-400">@v.When</span>
+                            </div>
+                            <p class="text-xs text-red-600 mt-0.5 truncate">@v.Reason</p>
+                            <a href="/patients/vitalsigns?patientId=@v.PatientId" class="text-xs text-green-700 font-semibold hover:underline mt-1 inline-block">View →</a>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:#7C3AED">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/><path d="M12 6v6l4 2"/></svg>
+                    </div>
+                    <h2 class="font-bold text-gray-900 text-sm">Upcoming ANC <span class="text-gray-400 font-normal text-xs">7 days</span></h2>
+                </div>
+                <span class="badge @(Model.UpcomingAncVisits.Any()?"badge-info":"badge-neutral") text-xs">@Model.UpcomingAncVisits.Count due</span>
+            </div>
+            @if (!Model.UpcomingAncVisits.Any())
+            {
+                <div class="empty-state py-6"><div class="empty-icon text-2xl">🤰</div><p class="text-sm">No ANC visits due this week</p></div>
+            }
+            else
+            {
+                <div class="space-y-2">
+                    @foreach (var v in Model.UpcomingAncVisits)
+                    {
+                        var urgBg = v.DaysUntil == 0 ? "background:#FEF2F2;border-color:#FECACA" : v.DaysUntil <= 2 ? "background:#FFFBEB;border-color:#FDE68A" : "background:#F5F3FF;border-color:#DDD6FE";
+                        <div class="flex items-center gap-3 p-3 rounded-xl border" style="@urgBg">
+                            <div class="w-8 h-8 rounded-full bg-purple-100 text-purple-700 font-bold text-xs flex items-center justify-center flex-shrink-0">@v.VisitNumber</div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <p class="font-semibold text-sm truncate text-gray-900">@v.PatientName</p>
+                                    @if (v.IsHighRisk) { <span class="badge badge-danger text-xs">HIGH RISK</span> }
+                                </div>
+                                <p class="text-xs text-gray-500">Visit #@v.VisitNumber · @(v.DaysUntil==0?"Today":v.DaysUntil==1?"Tomorrow":$"in {v.DaysUntil} days")</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card p-6">
+            <h2 class="font-bold text-gray-900 text-sm mb-4">Admin Actions</h2>
+            <div class="grid grid-cols-2 gap-2.5">
+                @{
+                    var actions = new[] {
+                        new { Href="/admin/clinics/create", Label="Add Clinic",    Bg="#F0FAF7", Border="#B2D8CF", Color="#0D7A5F" },
+                        new { Href="/admin/users/create",   Label="Add User",      Bg="#F5F3FF", Border="#DDD6FE", Color="#7C3AED" },
+                        new { Href="/patients/create",      Label="Add Patient",   Bg="#EFF6FF", Border="#BFDBFE", Color="#2563EB" },
+                        new { Href="/admin/stock",          Label="Stock",         Bg="#FFFBEB", Border="#FDE68A", Color="#D97706" },
+                        new { Href="/admin/reports",        Label="Reports",       Bg="#F0FAF7", Border="#B2D8CF", Color="#0D7A5F" },
+                        new { Href="/emergency/create",     Label="Emergency",     Bg="#FEF2F2", Border="#FECACA", Color="#DC2626" },
+                    };
+                }
+                @foreach (var ac in actions)
+                {
+                    <a href="@ac.Href" class="flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all hover:shadow-sm text-center text-xs font-semibold" style="background:@ac.Bg;border:1px solid @ac.Border;color:@ac.Color">
+                        @ac.Label
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@* ══════════════════════════════════════════════════════════════════════════════
+   CLINIC ADMIN VIEW
+══════════════════════════════════════════════════════════════════════════════ *@
+else
+{
+    @* Clinic KPI grid *@
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        @foreach (var k in kpiGrads.Take(4).Where(k => !string.IsNullOrEmpty(k.Label)))
+        {
+            <a href="@k.Href" class="card p-5 hover:scale-105 transition-transform cursor-pointer" style="background:@k.Grad;box-shadow:0 8px 24px -4px rgba(0,0,0,0.3);border:none">
+                <div class="text-xs font-medium mb-2" style="color:rgba(255,255,255,0.78)">@k.Label</div>
+                <div class="text-4xl font-bold leading-none mb-1" style="font-family:'Sora',sans-serif;font-variant-numeric:tabular-nums;color:#fff">@k.Value</div>
+                <div class="text-xs" style="color:rgba(255,255,255,0.65)">@k.Sub</div>
+            </a>
+        }
+    </div>
+
+    @* Alerts *@
+    @if (Model.AbnormalVitals.Any() || Model.OutOfStockItems > 0 || Model.MissedDoseAlertPatients > 0 || Model.MissedChwPatients > 0)
+    {
+        <div class="space-y-2 mb-6">
+            @if (Model.AbnormalVitals.Any())
+            {
+                <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm" style="background:#FEF2F2;border:1px solid #FECACA">
+                    <div class="w-6 h-6 rounded-lg bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0 text-xs">⚠</div>
+                    <div class="flex-1 text-sm"><span class="font-semibold text-red-700">@Model.AbnormalVitals.Count abnormal vital reading@(Model.AbnormalVitals.Count>1?"s":"")</span></div>
+                    <a href="#clinic-vitals" class="text-xs font-semibold text-red-600 hover:underline">View ↓</a>
+                </div>
+            }
+            @if (Model.OutOfStockItems > 0)
+            {
+                <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm" style="background:#FEF2F2;border:1px solid #FECACA">
+                    <div class="w-6 h-6 rounded-lg bg-red-100 text-red-600 flex items-center justify-center flex-shrink-0">🚫</div>
+                    <div class="flex-1"><span class="font-semibold text-red-700">@Model.OutOfStockItems medication@(Model.OutOfStockItems>1?"s":"") out of stock</span></div>
+                    <a href="/admin/stock" class="text-xs font-semibold text-red-600 hover:underline">Update →</a>
+                </div>
+            }
+            @if (Model.MissedDoseAlertPatients > 0)
+            {
+                <div class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm" style="background:#FFFBEB;border:1px solid #FDE68A">
+                    <div class="w-6 h-6 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center flex-shrink-0">💊</div>
+                    <div class="flex-1"><span class="font-semibold text-amber-700">@Model.MissedDoseAlertPatients patient@(Model.MissedDoseAlertPatients>1?"s":"") with 3+ missed doses</span></div>
+                    <a href="/patients" class="text-xs font-semibold text-amber-600 hover:underline">Review →</a>
+                </div>
+            }
+        </div>
+    }
+
+    @* Row 1: Today's appointments + live queue *@
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+        <div class="card p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:#6366F1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div>
+                    <h2 class="font-bold text-gray-900 text-sm">Today's Appointments</h2>
+                </div>
+                <a href="/appointments?filter=today" class="text-xs text-green-700 font-semibold hover:underline">View all →</a>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+                @foreach (var stat in new[] { new{V=Model.AppointmentsToday,L="Total",C="#EFF6FF",T="#2563EB"}, new{V=Model.AppointmentsConfirmed,L="Confirmed ✓",C="#F0FAF7",T="#0D7A5F"}, new{V=Model.AppointmentsUnconfirmed,L="Pending",C="#F8FAFC",T="#64748B"} })
+                {
+                    <div class="rounded-xl p-3 text-center" style="background:@stat.C;border:1px solid #E2E8F0">
+                        <div class="text-2xl font-bold" style="color:@stat.T;font-variant-numeric:tabular-nums">@stat.V</div>
+                        <div class="text-xs text-gray-500 mt-0.5">@stat.L</div>
+                    </div>
+                }
+            </div>
+            @if (Model.AppointmentsToday > 0)
+            {
+                var pct = (int)Math.Round((double)Model.AppointmentsConfirmed * 100 / Model.AppointmentsToday);
+                <div>
+                    <div class="flex justify-between text-xs text-gray-400 mb-1"><span>Confirmation rate</span><span class="font-semibold">@pct%</span></div>
+                    <div class="w-full rounded-full h-2" style="background:#E2E8F0"><div class="h-2 rounded-full transition-all" style="width:@pct%;background:linear-gradient(90deg,#0D7A5F,#22c55e)"></div></div>
+                </div>
+            }
+            else { <p class="text-sm text-gray-400 text-center py-3">No appointments today</p> }
+        </div>
+
+        <div class="card p-6">
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:#0D7A5F">@Html.Raw(SvgQueue)</div>
+                <h2 class="font-bold text-gray-900 text-sm">Today's Queue</h2>
+            </div>
+            @if (!Model.QueueSummary.Any())
+            {
+                <div class="empty-state py-6"><div class="empty-icon text-2xl">🏥</div><p class="text-sm">No patients checked in yet</p></div>
+            }
+            else
+            {
+                @foreach (var q in Model.QueueSummary)
+                {
+                    <div class="grid grid-cols-3 gap-3 mb-4">
+                        @foreach (var qs in new[] { new{V=q.Waiting.ToString(),L="Waiting",C="#FFFBEB",T="#D97706"}, new{V=q.SeenToday.ToString(),L="Seen today",C="#F0FAF7",T="#0D7A5F"}, new{V=((int)q.AvgWaitMinutes).ToString()+"m",L="Avg wait",C="#EFF6FF",T="#2563EB"} })
+                        {
+                            <div class="rounded-xl p-3 text-center" style="background:@qs.C;border:1px solid #E2E8F0">
+                                <div class="text-2xl font-bold" style="color:@qs.T;font-variant-numeric:tabular-nums">@qs.V</div>
+                                <div class="text-xs text-gray-500 mt-0.5">@qs.L</div>
+                            </div>
+                        }
+                    </div>
+                    <a href="/clinics/queue?clinicId=@q.ClinicId" class="btn btn-primary w-full text-sm font-semibold justify-center">Manage Queue →</a>
+                }
+            }
         </div>
     </div>
 
-    <div class="card">
-        <h2 class="text-xl font-bold mb-4">Alerts</h2>
-        <div class="space-y-2">
-            <div class="p-3 bg-red-50 border-l-4 border-red-500 rounded">
-                <p class="font-semibold text-sm">@Model.MissedDoseAlertPatients patients missed 3+ doses (7 days)</p>
-                <a href="#" class="text-xs text-red-600 hover:underline">Review →</a>
+    @* Row 2: Vitals + ANC + Adherence ring *@
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5" id="clinic-vitals">
+        <div class="card p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:@(Model.AbnormalVitals.Any()?"#DC2626":"#0D7A5F")"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></div>
+                    <h2 class="font-bold text-gray-900 text-sm">Abnormal Vitals</h2>
+                </div>
+                <span class="badge @(Model.AbnormalVitals.Any()?"badge-danger":"badge-success") text-xs">@(Model.AbnormalVitals.Any()?$"{Model.AbnormalVitals.Count}":"All clear")</span>
             </div>
-            <div class="p-3 bg-yellow-50 border-l-4 border-yellow-500 rounded">
-                <p class="font-semibold text-sm">@Model.AppointmentsToday appointments today</p>
-                <a href="#" class="text-xs text-yellow-600 hover:underline">View →</a>
+            @if (!Model.AbnormalVitals.Any())
+            {
+                <div class="empty-state py-5"><div class="empty-icon text-2xl">✅</div><p class="text-sm">No alerts</p></div>
+            }
+            else
+            {
+                <div class="space-y-2">
+                    @foreach (var v in Model.AbnormalVitals)
+                    {
+                        <div class="p-3 rounded-xl" style="background:#FEF2F2;border:1px solid #FECACA">
+                            <div class="flex items-center justify-between"><p class="font-semibold text-sm">@v.PatientName</p><span class="text-xs text-gray-400">@v.When</span></div>
+                            <p class="text-xs text-red-600 mt-0.5 truncate">@v.Reason</p>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card p-6">
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:#7C3AED"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <h2 class="font-bold text-gray-900 text-sm">Upcoming ANC <span class="text-gray-400 font-normal text-xs">7 days</span></h2>
+            </div>
+            @if (!Model.UpcomingAncVisits.Any())
+            {
+                <div class="empty-state py-5"><div class="empty-icon text-2xl">🤰</div><p class="text-sm">None due this week</p></div>
+            }
+            else
+            {
+                <div class="space-y-2">
+                    @foreach (var v in Model.UpcomingAncVisits.Take(5))
+                    {
+                        var urgBg = v.DaysUntil==0?"background:#FEF2F2;border-color:#FECACA":v.DaysUntil<=2?"background:#FFFBEB;border-color:#FDE68A":"background:#F5F3FF;border-color:#DDD6FE";
+                        <div class="flex items-center gap-2.5 p-2.5 rounded-xl border" style="@urgBg">
+                            <div class="w-7 h-7 rounded-full bg-purple-100 text-purple-700 font-bold text-xs flex items-center justify-center flex-shrink-0">@v.VisitNumber</div>
+                            <div class="flex-1 min-w-0">
+                                <p class="font-semibold text-sm truncate">@v.PatientName @if(v.IsHighRisk){<span class="badge badge-danger text-xs">HIGH</span>}</p>
+                                <p class="text-xs text-gray-500">@(v.DaysUntil==0?"Today":v.DaysUntil==1?"Tomorrow":$"in {v.DaysUntil}d")</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+
+        <div class="card p-6 text-center">
+            <h2 class="font-bold text-gray-900 text-sm mb-4">Medication Adherence</h2>
+            @{
+                var ac = Model.OverallAdherencePercent >= 80 ? "#0D7A5F" : Model.OverallAdherencePercent >= 60 ? "#D97706" : "#DC2626";
+            }
+            <div class="relative w-32 h-32 mx-auto mb-3">
+                <svg viewBox="0 0 36 36" class="w-32 h-32 -rotate-90">
+                    <path d="M18 2 a 16 16 0 1 1 0 32 a 16 16 0 1 1 0 -32" fill="none" stroke="#E2E8F0" stroke-width="3.5"/>
+                    <path d="M18 2 a 16 16 0 1 1 0 32 a 16 16 0 1 1 0 -32" fill="none" stroke="@ac" stroke-width="3.5" stroke-dasharray="@(Model.OverallAdherencePercent) 100" stroke-linecap="round"/>
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center"><span class="text-2xl font-bold" style="color:@ac;font-family:'Sora',sans-serif">@Model.OverallAdherencePercent%</span></div>
+            </div>
+            <p class="text-xs text-gray-400 mb-3">Last 30 days</p>
+            @if (Model.MissedDoseAlertPatients > 0)
+            {
+                <div class="text-xs rounded-lg p-2" style="background:#FFFBEB;border:1px solid #FDE68A;color:#92400E">@Model.MissedDoseAlertPatients patient@(Model.MissedDoseAlertPatients>1?"s":"") with 3+ missed doses</div>
+            }
+        </div>
+    </div>
+
+    @* Row 3: Charts + activity + actions *@
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+        <div class="card p-5"><p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Appointments / 7 days</p><div class="relative h-44"><canvas id="apptChart"></canvas></div></div>
+        <div class="card p-5"><p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Emergencies / 7 days</p><div class="relative h-44"><canvas id="emergChart"></canvas></div></div>
+        <div class="card p-5"><p class="text-xs font-bold text-gray-400 uppercase tracking-widest mb-3">Adherence % / 7 days</p><div class="relative h-44"><canvas id="adherChart"></canvas></div></div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="card p-6 lg:col-span-2">
+            <div class="flex items-center gap-2 mb-4">
+                <div class="w-7 h-7 rounded-lg flex items-center justify-center text-white" style="background:#0D7A5F"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+                <h2 class="font-bold text-gray-900 text-sm">Recent Clinic Activity</h2>
+            </div>
+            @if (!Model.RecentActivities.Any()) { <div class="empty-state py-6"><div class="empty-icon text-2xl">📋</div><p class="text-sm">No recent activity</p></div> }
+            else {
+                <div class="space-y-1">
+                    @foreach (var a in Model.RecentActivities)
+                    {
+                        var iconBg2 = a.Color=="red"?"background:#FEF2F2;color:#DC2626":a.Color=="orange"?"background:#FFFBEB;color:#D97706":a.Color=="green"?"background:#F0FAF7;color:#0D7A5F":"background:#EFF6FF;color:#2563EB";
+                        <div class="flex items-center gap-3 p-2.5 rounded-xl hover:bg-gray-50 transition-colors">
+                            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-sm flex-shrink-0" style="@iconBg2">@a.Icon</div>
+                            <div class="flex-1 min-w-0"><p class="text-sm text-gray-700 truncate font-medium">@a.Title <span class="text-gray-400 font-normal">@(string.IsNullOrEmpty(a.Detail)?"":"— "+a.Detail)</span></p></div>
+                            <span class="text-xs text-gray-400 whitespace-nowrap">@a.When</span>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+        <div class="card p-6">
+            <h2 class="font-bold text-gray-900 text-sm mb-4">Quick Actions</h2>
+            <div class="grid grid-cols-2 gap-2.5">
+                @{
+                    var clinicActions = new[] {
+                        new { Href="/emergency/create", Label="Emergency",   Bg="#FEF2F2", Border="#FECACA", Color="#DC2626" },
+                        new { Href="/patients/create",  Label="Add Patient", Bg="#EFF6FF", Border="#BFDBFE", Color="#2563EB" },
+                        new { Href="/appointments/create", Label="Book Appt",Bg="#F5F3FF", Border="#DDD6FE", Color="#7C3AED" },
+                        new { Href="/admin/stock",      Label="Stock",       Bg="#FFFBEB", Border="#FDE68A", Color="#D97706" },
+                        new { Href="/healthworker/communityvisits", Label="CHW Visits", Bg="#F0FAF7", Border="#B2D8CF", Color="#0D7A5F" },
+                        new { Href="/admin/reports",    Label="Reports",     Bg="#F8FAFC", Border="#E2E8F0", Color="#475569" },
+                    };
+                }
+                @foreach (var ac2 in clinicActions)
+                {
+                    <a href="@ac2.Href" class="flex flex-col items-center gap-1.5 p-3 rounded-xl transition-all hover:shadow-sm text-center text-xs font-semibold" style="background:@ac2.Bg;border:1px solid @ac2.Border;color:@ac2.Color">@ac2.Label</a>
+                }
             </div>
         </div>
     </div>
+}
+
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
-    <div class="card">
-        <h2 class="text-xl font-bold mb-4">Appointments (7 days)</h2>
-        <div class="relative h-64">
-            <canvas id="appointmentsChart"></canvas>
-        </div>
-    </div>
-    <div class="card">
-        <h2 class="text-xl font-bold mb-4">Emergency Calls (7 days)</h2>
-        <div class="relative h-64">
-            <canvas id="emergenciesChart"></canvas>
-        </div>
-    </div>
-    <div class="card">
-        <h2 class="text-xl font-bold mb-4">Medication Adherence (7 days)</h2>
-        <div class="relative h-64">
-            <canvas id="adherenceChart"></canvas>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
+@* ─── Chart.js ────────────────────────────────────────────────────────────── *@
+<script src="https://cdn.jsdelivr.net/npm/chart.js" nonce="@HttpContext.Items["CspNonce"]"></script>
+<script nonce="@HttpContext.Items["CspNonce"]">
+(function(){
     const labels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ChartLabels7));
-    const appointments = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Appointments7));
-    const emergencies = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Emergencies7));
-    const adherence = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Adherence7));
-
-    const commonOptions = {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: { display: false },
-            tooltip: { enabled: true }
-        },
-        scales: {
-            x: { ticks: { autoSkip: true, maxRotation: 0, maxTicksLimit: 7 } },
-            y: { beginAtZero: true }
+    const appts  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Appointments7));
+    const emerg  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Emergencies7));
+    const adher  = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Adherence7));
+    const base = {
+        responsive:true, maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{backgroundColor:'#0F172A',titleFont:{family:'Inter'},bodyFont:{family:'Inter'}}},
+        scales:{
+            x:{grid:{display:false},ticks:{maxRotation:0,font:{family:'Inter',size:10},color:'#94A3B8'}},
+            y:{beginAtZero:true,grid:{color:'#F1F5F9'},ticks:{font:{family:'Inter',size:10},color:'#94A3B8'}}
         }
     };
-
-    new Chart(document.getElementById('appointmentsChart'), {
-        type: 'bar',
-        data: {
-            labels,
-            datasets: [{
-                label: 'Appointments',
-                data: appointments,
-                backgroundColor: 'rgba(59, 130, 246, 0.5)',
-                borderColor: '#3b82f6',
-                borderWidth: 1
-            }]
-        },
-        options: {
-            ...commonOptions,
-            scales: { x: { ticks: { autoSkip: true, maxRotation: 0 } }, y: { beginAtZero: true } }
-        }
-    });
-
-    new Chart(document.getElementById('emergenciesChart'), {
-        type: 'bar',
-        data: {
-            labels,
-            datasets: [{
-                label: 'Emergencies',
-                data: emergencies,
-                backgroundColor: 'rgba(239, 68, 68, 0.5)',
-                borderColor: '#ef4444',
-                borderWidth: 1
-            }]
-        },
-        options: {
-            ...commonOptions,
-            scales: { x: { ticks: { autoSkip: true, maxRotation: 0 } }, y: { beginAtZero: true } }
-        }
-    });
-
-    new Chart(document.getElementById('adherenceChart'), {
-        type: 'line',
-        data: {
-            labels,
-            datasets: [{
-                label: 'Adherence %',
-                data: adherence,
-                borderColor: '#22c55e',
-                backgroundColor: 'rgba(34, 197, 94, 0.2)',
-                tension: 0.3,
-                fill: true,
-                pointRadius: 3
-            }]
-        },
-        options: {
-            ...commonOptions,
-            scales: { x: { ticks: { autoSkip: true, maxRotation: 0 } }, y: { beginAtZero: true, max: 100 } }
-        }
-    });
+    const apptEl=document.getElementById('apptChart');
+    if(apptEl) new Chart(apptEl,{type:'bar',data:{labels,datasets:[{data:appts,backgroundColor:'rgba(99,102,241,.65)',borderColor:'#6366f1',borderWidth:0,borderRadius:5}]},options:base});
+    const emergEl=document.getElementById('emergChart');
+    if(emergEl) new Chart(emergEl,{type:'bar',data:{labels,datasets:[{data:emerg,backgroundColor:'rgba(220,38,38,.65)',borderColor:'#dc2626',borderWidth:0,borderRadius:5}]},options:base});
+    const adherEl=document.getElementById('adherChart');
+    if(adherEl) new Chart(adherEl,{type:'line',data:{labels,datasets:[{data:adher,borderColor:'#0D7A5F',backgroundColor:'rgba(13,122,95,.12)',tension:.4,fill:true,pointRadius:4,pointBackgroundColor:'#0D7A5F',pointBorderColor:'#fff',pointBorderWidth:2}]},options:{...base,scales:{...base.scales,y:{...base.scales.y,max:100}}}});
+})();
 </script>

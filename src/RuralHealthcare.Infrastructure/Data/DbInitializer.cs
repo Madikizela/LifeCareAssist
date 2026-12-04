@@ -7,13 +7,9 @@ public static class DbInitializer
 {
     public static async Task Initialize(ApplicationDbContext context)
     {
-        // Use migrations for PostgreSQL production setup
+        // Apply any pending migrations (skip EnsureCreated — we use proper migrations)
         try
         {
-            // First ensure the database exists
-            await context.Database.EnsureCreatedAsync();
-            
-            // Then apply any pending migrations
             var pendingMigrations = await context.Database.GetPendingMigrationsAsync();
             if (pendingMigrations.Any())
             {
@@ -22,8 +18,7 @@ public static class DbInitializer
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Database setup completed with EnsureCreated: {ex.Message}");
-            // Continue with seeding - database should be created now
+            Console.WriteLine($"Migration check: {ex.Message}");
         }
 
         // Fallback: ensure required tables exist in dev when migrations are missing

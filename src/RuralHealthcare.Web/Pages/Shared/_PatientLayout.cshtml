@@ -4,46 +4,69 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - LifeCare Assist</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 </head>
 <body class="bg-gray-50">
 
-<!-- Top Nav -->
-<nav class="bg-white shadow-sm border-b border-gray-100 sticky top-0 z-50">
+@{
+    var currentPath = Context.Request.Path.Value ?? "";
+    Func<string, string> navClass = path =>
+        (currentPath == path || currentPath.StartsWith(path + "/"))
+        ? "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-green-50 text-green-800 border border-green-200"
+        : "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition-colors";
+}
+
+<nav class="bg-white border-b border-gray-200 sticky top-0 z-50" style="box-shadow: 0 1px 3px rgba(15,23,42,0.06)">
     <div class="max-w-5xl mx-auto px-4 sm:px-6">
-        <div class="flex justify-between items-center h-16">
-            <a href="/patient/dashboard" class="flex items-center gap-2 text-xl font-bold text-green-700">
-                🏥 <span>LifeCare Assist</span>
+        <div class="flex justify-between items-center h-14">
+
+            <!-- Logo -->
+            <a href="/patient/dashboard" class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm" style="background: linear-gradient(135deg, #0D7A5F, #0A5C48); box-shadow: 0 2px 6px rgba(13,122,95,0.4)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-5 h-5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                </div>
+                <div class="hidden sm:block">
+                    <div class="font-bold text-gray-900 text-sm leading-none" style="font-family:'Sora',sans-serif;letter-spacing:-0.01em">LifeCare Assist</div>
+                    <div class="text-xs text-gray-400 leading-none mt-0.5">Patient Portal</div>
+                </div>
             </a>
 
             <!-- Desktop nav -->
-            <div class="hidden md:flex items-center gap-6 text-sm font-medium">
-                <a href="/patient/dashboard" class="text-gray-600 hover:text-green-700 transition-colors">Dashboard</a>
-                <a href="/patient/appointments" class="text-gray-600 hover:text-green-700 transition-colors">Appointments</a>
-                <a href="/patient/medications" class="text-gray-600 hover:text-green-700 transition-colors">Medications</a>
-                <a href="/patient/profile" class="text-gray-600 hover:text-green-700 transition-colors">My Profile</a>
-                <a href="/find-clinics" class="text-gray-600 hover:text-green-700 transition-colors">Find Clinics</a>
-                <a href="/emergency/create" class="bg-red-600 hover:bg-red-700 text-white px-4 py-1.5 rounded-lg transition-colors">🚑 Emergency</a>
-                <a href="/logout" class="text-gray-400 hover:text-red-600 transition-colors text-xs">Logout</a>
+            <div class="hidden md:flex items-center gap-1">
+                <a href="/patient/dashboard"   class="@navClass("/patient/dashboard")">🏠 Home</a>
+                <a href="/patient/appointments" class="@navClass("/patient/appointments")">📅 Appointments</a>
+                <a href="/patient/medications"  class="@navClass("/patient/medications")">💊 Medications</a>
+                <a href="/patient/profile"      class="@navClass("/patient/profile")">👤 Profile</a>
+                <a href="/find-clinics"         class="@navClass("/find-clinics")">🗺️ Clinics</a>
             </div>
 
-            <!-- Mobile menu button -->
-            <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-            </button>
+            <div class="flex items-center gap-2">
+                <a href="/emergency/create" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-white transition-all"
+                   style="background: linear-gradient(135deg, #DC2626, #B91C1C); box-shadow: 0 2px 6px rgba(220,38,38,0.4)">
+                    🚑 Emergency
+                </a>
+                <a href="/logout" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-gray-500 hover:bg-red-50 hover:text-red-600 transition-colors">
+                    ↩ Sign out
+                </a>
+                <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg text-gray-500 hover:bg-gray-100">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
         </div>
 
         <!-- Mobile nav -->
-        <div id="mobileMenu" class="hidden md:hidden pb-4 space-y-1">
-            <a href="/patient/dashboard" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">Dashboard</a>
-            <a href="/patient/appointments" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">Appointments</a>
-            <a href="/patient/medications" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">Medications</a>
-            <a href="/patient/profile" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">My Profile</a>
-            <a href="/find-clinics" class="block px-3 py-2 rounded-lg text-gray-700 hover:bg-green-50">Find Clinics</a>
-            <a href="/emergency/create" class="block px-3 py-2 rounded-lg bg-red-600 text-white">🚑 Emergency</a>
-            <a href="/logout" class="block px-3 py-2 rounded-lg text-red-500 hover:bg-red-50">Logout</a>
+        <div id="mobileMenu" class="hidden md:hidden border-t border-gray-100 pb-3 pt-2 space-y-1">
+            <a href="/patient/dashboard"    class="@navClass("/patient/dashboard")">🏠 Home</a>
+            <a href="/patient/appointments" class="@navClass("/patient/appointments")">📅 Appointments</a>
+            <a href="/patient/medications"  class="@navClass("/patient/medications")">💊 Medications</a>
+            <a href="/patient/profile"      class="@navClass("/patient/profile")">👤 My Profile</a>
+            <a href="/find-clinics"         class="@navClass("/find-clinics")">🗺️ Find Clinics</a>
+            <a href="/emergency/create"     class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-semibold text-white" style="background:#DC2626">🚑 Emergency</a>
+            <a href="/logout"               class="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50">↩ Sign Out</a>
         </div>
     </div>
 </nav>
@@ -52,14 +75,15 @@
     @RenderBody()
 </main>
 
-<footer class="bg-white border-t mt-16 py-6 text-center text-sm text-gray-400">
-    <p>&copy; 2024 LifeCare Assist · Serving South African Communities</p>
+<footer class="mt-16 border-t border-gray-200 bg-white">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 text-center text-xs text-gray-400">
+        <p>LifeCare Assist · Rural Healthcare Platform · South Africa · © @DateTime.Now.Year</p>
+    </div>
 </footer>
 
-<script>
-    document.getElementById('mobileMenuBtn').addEventListener('click', function () {
-        const menu = document.getElementById('mobileMenu');
-        menu.classList.toggle('hidden');
+<script nonce="@Context.Items["CspNonce"]">
+    document.getElementById('mobileMenuBtn')?.addEventListener('click', function () {
+        document.getElementById('mobileMenu')?.classList.toggle('hidden');
     });
 </script>
 

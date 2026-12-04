@@ -1,0 +1,249 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   LifeCare Assist — Design System
+   Layered on top of Tailwind site.css. Uses !important only where Tailwind
+   compiled classes might be missing from the build scan.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1. Design tokens ─────────────────────────────────────────────────────── */
+:root {
+    --lc-primary:        #0D7A5F;
+    --lc-primary-dark:   #0A5C48;
+    --lc-primary-darker: #074234;
+    --lc-primary-light:  #E6F4F0;
+    --lc-primary-50:     #F0FAF7;
+    --lc-primary-100:    #D2EEE6;
+    --lc-accent:         #E8A33D;
+    --lc-danger:         #DC2626;
+    --lc-danger-dark:    #B91C1C;
+    --lc-danger-50:      #FEF2F2;
+    --lc-success:        #16A34A;
+    --lc-success-50:     #F0FDF4;
+    --lc-warning:        #D97706;
+    --lc-warning-50:     #FFFBEB;
+    --lc-info:           #0369A1;
+    --lc-info-50:        #F0F9FF;
+    --lc-ink:            #0F172A;
+    --lc-slate:          #475569;
+    --lc-slate-light:    #94A3B8;
+    --lc-line:           #E2E8F0;
+    --lc-surface:        #FFFFFF;
+    --lc-canvas:         #F6F8F9;
+    --lc-shadow-sm:      0 1px 2px rgba(15,23,42,0.05);
+    --lc-shadow-md:      0 4px 12px -2px rgba(15,23,42,0.08);
+    --lc-shadow-lg:      0 12px 32px -8px rgba(15,23,42,0.14);
+    --lc-shadow-ring:    0 0 0 3px rgba(13,122,95,0.12);
+    --lc-radius:         0.75rem;
+    --lc-radius-lg:      1rem;
+}
+
+/* ── 2. Base ──────────────────────────────────────────────────────────────── */
+body {
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background: var(--lc-canvas);
+    color: var(--lc-ink);
+    -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: 'Sora', 'Inter', ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.015em; }
+::selection { background: var(--lc-primary-100); color: var(--lc-primary-darker); }
+:focus-visible { outline: none; box-shadow: var(--lc-shadow-ring); border-radius: 4px; }
+
+/* ── 3. SVG icon sizes ─────────────────────────────────────────────────────
+   The compiled site.css may not include all w-* h-* variants used on SVGs.
+   These rules ensure icons always render at the correct size.               */
+svg.w-3    { width: 0.75rem  !important; height: 0.75rem  !important; min-width: 0.75rem;  flex-shrink: 0; }
+svg.w-4    { width: 1rem     !important; height: 1rem     !important; min-width: 1rem;     flex-shrink: 0; }
+svg.w-5    { width: 1.25rem  !important; height: 1.25rem  !important; min-width: 1.25rem;  flex-shrink: 0; }
+svg.w-6    { width: 1.5rem   !important; height: 1.5rem   !important; min-width: 1.5rem;   flex-shrink: 0; }
+svg.w-8    { width: 2rem     !important; height: 2rem     !important; flex-shrink: 0; }
+svg.w-10   { width: 2.5rem   !important; height: 2.5rem   !important; flex-shrink: 0; }
+svg.w-16   { width: 4rem     !important; height: 4rem     !important; }
+svg.w-32   { width: 8rem     !important; height: 8rem     !important; }
+svg.h-3    { height: 0.75rem !important; }
+svg.h-4    { height: 1rem    !important; }
+svg.h-5    { height: 1.25rem !important; }
+svg.h-6    { height: 1.5rem  !important; }
+/* Escape the dot in w-3.5 */
+svg[class*="w-3.5"] { width: 0.875rem !important; height: 0.875rem !important; min-width: 0.875rem; flex-shrink: 0; }
+
+/* ── 4. Primary colour overrides ─────────────────────────────────────────── */
+.bg-primary, .btn-primary { background-color: var(--lc-primary) !important; }
+.btn-primary:hover         { background-color: var(--lc-primary-dark) !important; }
+.text-primary              { color: var(--lc-primary) !important; }
+.hover\:text-primary:hover { color: var(--lc-primary) !important; }
+
+/* ── 5. Cards ─────────────────────────────────────────────────────────────── */
+.card {
+    border-radius: var(--lc-radius-lg) !important;
+    border-width: 1px;
+    border-style: solid;
+    border-color: var(--lc-line);
+    box-shadow: var(--lc-shadow-sm);
+    transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.card:hover { border-color: #CBD8D3; box-shadow: var(--lc-shadow-md); }
+a.card:hover { transform: translateY(-2px); box-shadow: var(--lc-shadow-lg); }
+
+/* ── 6. Buttons ───────────────────────────────────────────────────────────── */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1;
+    padding: 0.625rem 1.125rem;
+    border-radius: 0.625rem;
+    transition: all 0.18s cubic-bezier(0.4,0,0.2,1);
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.btn:active { transform: translateY(1px) scale(0.98); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+.btn-primary { color: #fff; box-shadow: 0 1px 2px rgba(13,122,95,0.25), inset 0 1px 0 rgba(255,255,255,0.10); }
+.btn-primary:hover { box-shadow: 0 4px 14px rgba(13,122,95,0.35); }
+.btn-secondary { background: #fff; color: var(--lc-primary-dark); border-color: var(--lc-primary-100); }
+.btn-secondary:hover { background: var(--lc-primary-50); border-color: var(--lc-primary); }
+.btn-danger { background: var(--lc-danger); color: #fff; box-shadow: 0 1px 2px rgba(220,38,38,0.3); }
+.btn-danger:hover { background: var(--lc-danger-dark); }
+.btn-ghost { background: transparent; color: var(--lc-slate); }
+.btn-ghost:hover { background: #EEF2F6; color: var(--lc-ink); }
+
+/* ── 7. Tables ────────────────────────────────────────────────────────────── */
+table { border-collapse: separate; border-spacing: 0; }
+thead th {
+    font-size: 0.6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--lc-slate-light);
+    padding: 0.75rem 1rem;
+    background: #F8FAFB;
+    border-bottom: 1px solid var(--lc-line);
+}
+thead th:first-child { border-top-left-radius: 0.5rem; }
+thead th:last-child  { border-top-right-radius: 0.5rem; }
+tbody td { padding: 0.875rem 1rem; border-bottom: 1px solid #F1F5F7; font-size: 0.875rem; color: var(--lc-slate); }
+tbody tr { transition: background 0.12s; }
+tbody tr:hover { background: var(--lc-primary-50); }
+tbody tr:last-child td { border-bottom: none; }
+
+/* ── 8. Forms ─────────────────────────────────────────────────────────────── */
+.input, select.input, textarea.input {
+    width: 100%;
+    border: 1.5px solid var(--lc-line);
+    border-radius: 0.625rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9375rem;
+    color: var(--lc-ink);
+    background: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    appearance: none;
+}
+.input::placeholder { color: var(--lc-slate-light); }
+.input:focus { outline: none; border-color: var(--lc-primary); box-shadow: var(--lc-shadow-ring); }
+select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    padding-right: 2.5rem;
+}
+
+/* ── 9. Badges ────────────────────────────────────────────────────────────── */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem 0.625rem;
+    border-radius: 999px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.25;
+    border: 1px solid transparent;
+}
+.badge-success { background: var(--lc-success-50); color: #15803D; border-color: #BBF7D0; }
+.badge-warning { background: var(--lc-warning-50); color: #B45309; border-color: #FDE68A; }
+.badge-danger  { background: var(--lc-danger-50);  color: #B91C1C; border-color: #FECACA; }
+.badge-info    { background: var(--lc-info-50);    color: #075985; border-color: #BAE6FD; }
+.badge-neutral { background: #F1F5F9; color: #475569; border-color: #E2E8F0; }
+
+/* ── 10. Alerts ───────────────────────────────────────────────────────────── */
+.alert { display: flex; align-items: flex-start; gap: 0.75rem; padding: 1rem 1.25rem; border-radius: var(--lc-radius); border: 1px solid; font-size: 0.875rem; }
+.alert-success { background: var(--lc-success-50); border-color: #BBF7D0; color: #166534; }
+.alert-danger  { background: var(--lc-danger-50);  border-color: #FECACA; color: #991B1B; }
+.alert-warning { background: var(--lc-warning-50); border-color: #FDE68A; color: #92400E; }
+.alert-info    { background: var(--lc-info-50);    border-color: #BAE6FD; color: #075985; }
+
+/* ── 11. Avatar circles ──────────────────────────────────────────────────── */
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: linear-gradient(135deg, var(--lc-primary), var(--lc-primary-dark));
+    color: #fff;
+    font-weight: 700;
+    flex-shrink: 0;
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.8125rem;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 1px 3px rgba(13,122,95,0.3);
+}
+.avatar.w-7,  .w-7.avatar  { width: 1.75rem; height: 1.75rem; font-size: 0.6875rem; }
+.avatar.w-8,  .w-8.avatar  { width: 2rem;    height: 2rem;    font-size: 0.75rem; }
+.avatar.w-9,  .w-9.avatar  { width: 2.25rem; height: 2.25rem; font-size: 0.8125rem; }
+.avatar.w-10, .w-10.avatar { width: 2.5rem;  height: 2.5rem;  font-size: 0.875rem; }
+.avatar.w-11, .w-11.avatar { width: 2.75rem; height: 2.75rem; font-size: 0.9375rem; }
+.avatar.w-12, .w-12.avatar { width: 3rem;    height: 3rem;    font-size: 1rem; }
+.avatar.w-16, .w-16.avatar { width: 4rem;    height: 4rem;    font-size: 1.25rem; }
+
+/* ── 12. Page header ──────────────────────────────────────────────────────── */
+.page-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem; }
+.page-header h1 { font-size: 1.75rem; font-weight: 700; color: var(--lc-ink); }
+.page-sub { font-size: 0.875rem; color: var(--lc-slate-light); margin-top: 0.25rem; }
+
+/* ── 13. Empty states ─────────────────────────────────────────────────────── */
+.empty-state { text-align: center; padding: 3rem 1.5rem; color: var(--lc-slate-light); }
+.empty-icon  { font-size: 2.5rem; margin-bottom: 0.75rem; opacity: 0.7; }
+
+/* ── 14. Animations ───────────────────────────────────────────────────────── */
+@keyframes lc-fade-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+main > * { animation: lc-fade-up 0.35s cubic-bezier(0.16,1,0.3,1) both; }
+main > *:nth-child(2) { animation-delay: 0.05s; }
+main > *:nth-child(3) { animation-delay: 0.10s; }
+main > *:nth-child(4) { animation-delay: 0.15s; }
+main > *:nth-child(5) { animation-delay: 0.20s; }
+
+@keyframes lc-pulse-ring {
+    0%   { box-shadow: 0 0 0 0 rgba(220,38,38,0.45); }
+    70%  { box-shadow: 0 0 0 10px rgba(220,38,38,0); }
+    100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+}
+.pulse-emergency { animation: lc-pulse-ring 1.8s infinite; }
+
+/* ── 15. Scrollbars ───────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 8px; border: 2px solid var(--lc-canvas); }
+::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+
+/* ── 16. Print ────────────────────────────────────────────────────────────── */
+@media print {
+    nav, footer, .no-print { display: none !important; }
+    body { background: #fff; }
+    .card { box-shadow: none; border: 1px solid #ddd; }
+    main { padding: 0; max-width: 100%; }
+}
+
+/* ── 17. Mobile ───────────────────────────────────────────────────────────── */
+@media (max-width: 640px) {
+    .page-header h1 { font-size: 1.375rem; }
+    .card { border-radius: var(--lc-radius); }
+    table td, table th { padding: 0.625rem 0.75rem; }
+    main { padding-left: 1rem; padding-right: 1rem; }
+}

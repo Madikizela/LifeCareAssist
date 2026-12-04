@@ -1,12 +1,17 @@
 using System.Text;
 using System.Threading.RateLimiting;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using RuralHealthcare.Infrastructure.Data;
 using RuralHealthcare.Services;
+using RuralHealthcare.Services.BackgroundJobs;
 using RuralHealthcare.Services.Interfaces;
+using RuralHealthcare.Web.Hubs;
+using RuralHealthcare.Web.Infrastructure;
 using RuralHealthcare.Web.Middleware;
 using RuralHealthcare.Web.Services;
 
@@ -131,7 +136,8 @@ builder.Services.AddSession(options =>
     options.IdleTimeout              = TimeSpan.FromMinutes(30);
     options.Cookie.HttpOnly          = true;
     options.Cookie.IsEssential       = true;
-    options.Cookie.SecurePolicy      = CookieSecurePolicy.Always;
+    // Secure cookies only over HTTPS; allows plain HTTP in local dev
+    options.Cookie.SecurePolicy      = CookieSecurePolicy.SameAsRequest;
     options.Cookie.SameSite          = SameSiteMode.Strict;
 });
 
@@ -142,14 +148,21 @@ builder.Services.AddAntiforgery(options =>
 });
 
 // ─── Database ────────────────────────────────────────────────────────────────
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        $"ConnectionStrings:DefaultConnection is required. " +
+        $"Config keys loaded: {string.Join(", ", builder.Configuration.AsEnumerable().Select(kvp => kvp.Key).Take(30))}");
+
+var dataSourceBuilder = new Npgsql.NpgsqlDataSourceBuilder(connectionString);
+dataSourceBuilder.EnableDynamicJson();
+var dataSource = dataSourceBuilder.Build();
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
-    var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-    options.UseNpgsql(connectionString);
+    options.UseNpgsql(dataSource);
 });
 
 AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
-Npgsql.NpgsqlConnection.GlobalTypeMapper.EnableDynamicJson();
 
 // ─── Application services ────────────────────────────────────────────────────
 builder.Services.AddScoped<INotificationService, NotificationService>();
@@ -160,9 +173,30 @@ builder.Services.AddScoped<IReportService, ReportService>();
 builder.Services.AddScoped<ISearchService, SearchService>();
 builder.Services.AddScoped<IGooglePlacesService, GooglePlacesService>();
 builder.Services.AddScoped<JwtService>();
+builder.Services.AddScoped<IQueueService, QueueService>();
+builder.Services.AddScoped<QueueBroadcastService>(); // Web-layer wrapper for SignalR broadcasts
+
+// Background jobs (Hangfire)
+builder.Services.AddScoped<AppointmentReminderJob>();
+builder.Services.AddScoped<PatientRiskScoringJob>();
+builder.Services.AddScoped<StockForecastJob>();
+
+builder.Services.AddSignalR();
+
+builder.Services.AddHangfire(config => config
+    .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+    .UseSimpleAssemblyNameTypeSerializer()
+    .UseRecommendedSerializerSettings()
+    .UsePostgreSqlStorage(c =>
+        c.UseNpgsqlConnection(builder.Configuration.GetConnectionString("DefaultConnection")!)));
+builder.Services.AddHangfireServer();
 
 builder.Services.AddHttpClient();
 builder.Services.AddHostedService<AppointmentReminderService>();
+builder.Services.AddHostedService<MedicationAdherenceService>();
+builder.Services.AddHostedService<VitalSignsAlertService>();
+builder.Services.AddHostedService<AppointmentSmsConfirmationService>();
+builder.Services.AddHostedService<PregnancyReminderService>();
 
 // ─── Build ───────────────────────────────────────────────────────────────────
 var app = builder.Build();
@@ -190,16 +224,24 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
-// Security headers
+// Security headers — nonce-based CSP so inline scripts in Razor pages work
+// without 'unsafe-inline'. The nonce is generated per request and injected
+// into HttpContext.Items so the layout can read it via @Context.Items["CspNonce"].
 app.Use(async (context, next) =>
 {
+    // Generate a cryptographically random nonce for this request
+    var nonceBytes = new byte[16];
+    System.Security.Cryptography.RandomNumberGenerator.Fill(nonceBytes);
+    var nonce = Convert.ToBase64String(nonceBytes);
+    context.Items["CspNonce"] = nonce;
+
     context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
     context.Response.Headers.Append("X-Frame-Options", "DENY");
     context.Response.Headers.Append("X-XSS-Protection", "1; mode=block");
     context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
     context.Response.Headers.Append(
         "Content-Security-Policy",
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:;");
+        $"default-src 'self'; script-src 'self' 'nonce-{nonce}'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:;");
 
     if (!app.Environment.IsDevelopment())
     {
@@ -223,12 +265,38 @@ app.UseCors("ApiPolicy");
 app.UseSession();
 app.UseSessionValidation();
 
+// Audit logging
+app.UseAuditLogging();
+
 // Auth middleware
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Hangfire dashboard (admin-only)
+app.MapHangfireDashboard("/hangfire", new DashboardOptions
+{
+    Authorization = new[] { new HangfireAuthorizationFilter() }
+});
+
+// Schedule recurring jobs
+RecurringJob.AddOrUpdate<AppointmentReminderJob>(
+    "appointment-reminders",
+    job => job.Execute(),
+    "0 8 * * *");  // Daily at 8 AM
+
+RecurringJob.AddOrUpdate<PatientRiskScoringJob>(
+    "risk-scoring",
+    job => job.Execute(),
+    "0 2 * * *");  // Daily at 2 AM
+
+RecurringJob.AddOrUpdate<StockForecastJob>(
+    "stock-forecast",
+    job => job.Execute(),
+    "0 3 * * 0");  // Weekly on Sunday at 3 AM
+
 app.MapControllers();
 app.MapRazorPages();
+app.MapHub<QueueHub>("/queueHub");
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

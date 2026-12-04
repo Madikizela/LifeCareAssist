@@ -1,0 +1,106 @@
+@page
+@model RuralHealthcare.Web.Pages.Admin.StockModel
+@{
+    ViewData["Title"] = "Medication Stock Management";
+}
+
+<h1 class="text-3xl font-bold mb-6">💊 Medication Stock</h1>
+
+@if (TempData["Success"] != null)
+{
+    <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6 text-green-700">✅ @TempData["Success"]</div>
+}
+
+@if (Model.LowStockAlerts.Any())
+{
+    <div class="bg-red-50 border border-red-300 rounded-xl p-5 mb-8">
+        <h2 class="font-bold text-red-700 text-lg mb-3">⚠ Low / Out-of-Stock Alerts (@Model.LowStockAlerts.Count)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            @foreach (var (clinic, med, qty, thr) in Model.LowStockAlerts)
+            {
+                <div class="bg-white rounded-lg p-3 border border-red-200">
+                    <p class="font-semibold text-sm">@med</p>
+                    <p class="text-xs text-gray-500">@clinic</p>
+                    <p class="text-sm mt-1 @(qty == 0 ? "text-red-700 font-bold" : "text-orange-600")">
+                        @(qty == 0 ? "OUT OF STOCK" : $"{qty} units left (threshold: {thr})")
+                    </p>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@foreach (var clinic in Model.Clinics)
+{
+    <div class="card mb-6">
+        <div class="p-6">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-xl font-bold">@clinic.Name</h2>
+                    <p class="text-sm text-gray-500">@clinic.Address</p>
+                </div>
+                <a href="/clinics/queue?clinicId=@clinic.Id" class="text-sm text-primary hover:underline">View Queue →</a>
+            </div>
+            @if (!clinic.MedicationStock.Any())
+            {
+                <p class="text-gray-400 text-sm py-4">No stock data recorded for this clinic.</p>
+            }
+            else
+            {
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b text-left text-gray-500 text-xs uppercase">
+                                <th class="pb-2">Medication</th>
+                                <th class="pb-2">Category</th>
+                                <th class="pb-2">Quantity</th>
+                                <th class="pb-2">Status</th>
+                                <th class="pb-2">Update</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in clinic.MedicationStock.OrderBy(s => s.Name))
+                            {
+                                var isOut = item.Quantity == 0;
+                                var isLow = !isOut && item.Quantity <= item.LowThreshold;
+                                var rowClass = isOut ? "bg-red-50" : isLow ? "bg-orange-50" : "";
+                                var qtyClass = isOut ? "text-red-600 font-bold" : isLow ? "text-orange-600 font-semibold" : "text-green-600";
+                                <tr class="border-b hover:bg-gray-50 @rowClass">
+                                    <td class="py-2 font-medium">@item.Name</td>
+                                    <td class="text-gray-500">@item.Category</td>
+                                    <td class="@qtyClass">@item.Quantity units</td>
+                                    <td>
+                                        @if (isOut)
+                                        {
+                                            <span class="text-xs bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-bold">OUT OF STOCK</span>
+                                        }
+                                        else if (isLow)
+                                        {
+                                            <span class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-bold">LOW STOCK</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">In Stock</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <form method="post" asp-page-handler="UpdateStock" class="flex gap-2 items-center">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="clinicId" value="@clinic.Id" />
+                                            <input type="hidden" name="medicationName" value="@item.Name" />
+                                            <input type="number" name="quantity" value="@item.Quantity" min="0"
+                                                   class="w-20 border rounded px-2 py-1 text-sm" />
+                                            <button type="submit" class="text-xs bg-primary text-white px-3 py-1 rounded hover:bg-green-700 transition-colors">
+                                                Save
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}

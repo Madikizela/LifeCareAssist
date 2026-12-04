@@ -2,77 +2,172 @@
 @model PatientsIndexModel
 @{
     ViewData["Title"] = "Patients";
+    var totalPages = Model.PageSize > 0 ? (int)Math.Ceiling((double)Model.TotalCount / Model.PageSize) : 1;
+    var from = Model.TotalCount == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+    var to   = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
 }
 
-<div class="flex justify-between items-center mb-6">
-    <h1 class="text-3xl font-bold">Patients</h1>
-    <a href="/patients/create" class="btn btn-primary">+ Add New Patient</a>
+<!-- Page header -->
+<div class="page-header">
+    <div>
+        <h1 class="text-2xl font-bold text-gray-900">Patients</h1>
+        <p class="page-sub">@Model.TotalCount registered patient@(Model.TotalCount != 1 ? "s" : "")</p>
+    </div>
+    <a href="/patients/create" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-4 h-4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Patient
+    </a>
 </div>
 
-<div class="card mb-6">
-    <form method="get" class="flex gap-4">
-        <input type="text" name="search" value="@Model.SearchTerm" placeholder="Search by name, ID number, or phone..." class="input flex-1" />
+<!-- Search & filter bar -->
+<div class="card p-4 mb-6">
+    <form method="get" class="flex gap-3 flex-wrap">
+        <div class="relative flex-1 min-w-64">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" name="search" value="@Model.SearchTerm"
+                   placeholder="Search by name, ID number or phone…"
+                   class="input pl-9" autocomplete="off" />
+        </div>
         <button type="submit" class="btn btn-primary">Search</button>
+        @if (!string.IsNullOrEmpty(Model.SearchTerm))
+        {
+            <a href="/patients" class="btn btn-ghost">Clear</a>
+        }
     </form>
 </div>
 
-<div class="card">
-    <div class="overflow-x-auto">
-        <table class="w-full">
-            <thead class="bg-gray-50 border-b">
-                <tr>
-                    <th class="px-4 py-3 text-left">Name</th>
-                    <th class="px-4 py-3 text-left">ID Number</th>
-                    <th class="px-4 py-3 text-left">Phone</th>
-                    <th class="px-4 py-3 text-left">Language</th>
-                    <th class="px-4 py-3 text-left">Chronic Conditions</th>
-                    <th class="px-4 py-3 text-left">Actions</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y">
-                @foreach (var patient in Model.Patients)
-                {
-                    <tr class="hover:bg-gray-50">
-                        <td class="px-4 py-3">@patient.FirstName @patient.LastName</td>
-                        <td class="px-4 py-3">@patient.IdNumber</td>
-                        <td class="px-4 py-3">@patient.IdNumber</td>
-                        <td class="px-4 py-3">@patient.PhoneNumber</td>
-                        <td class="px-4 py-3">
-                            <span class="px-2 py-1 bg-blue-100 text-blue-800 rounded text-sm">
-                                @patient.PreferredLanguage.ToUpper()
-                            </span>
-                        </td>
-                        <td class="px-4 py-3">
-                            @if (patient.ChronicConditions.Any())
-                            {
-                                <span class="text-sm">@string.Join(", ", patient.ChronicConditions)</span>
-                            }
-                            else
-                            {
-                                <span class="text-gray-400">None</span>
-                            }
-                        </td>
-                        <td class="px-4 py-3">
-                            <div class="flex gap-2">
-                                <a href="/patients/details?id=@patient.Id" class="text-blue-600 hover:underline">View</a>
-                                <a href="/patients/edit?id=@patient.Id" class="text-green-600 hover:underline">Edit</a>
-                            </div>
-                        </td>
+<!-- Patient table -->
+<div class="card overflow-hidden">
+    @if (!Model.Patients.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-icon">👥</div>
+            <p class="font-semibold text-gray-600 mb-1">No patients found</p>
+            <p class="text-sm">@(string.IsNullOrEmpty(Model.SearchTerm) ? "Add your first patient to get started." : "No results for \"" + Model.SearchTerm + "\". Try a different search.")</p>
+            @if (string.IsNullOrEmpty(Model.SearchTerm))
+            {
+                <a href="/patients/create" class="btn btn-primary mt-4 inline-flex">Add First Patient</a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead>
+                    <tr>
+                        <th>Patient</th>
+                        <th>ID Number</th>
+                        <th>Contact</th>
+                        <th>Language</th>
+                        <th>Conditions</th>
+                        <th class="text-right">Actions</th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.Patients)
+                    {
+                        var initials = $"{p.FirstName[0]}{p.LastName[0]}".ToUpper();
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div class="avatar text-sm flex-shrink-0" style="width:2.25rem;height:2.25rem;font-size:0.8125rem">@initials</div>
+                                    <div>
+                                        <p class="font-semibold text-gray-900 text-sm">@p.FirstName @p.LastName</p>
+                                        <p class="text-xs text-gray-400">@((DateTime.Now.Year - p.DateOfBirth.Year)) yrs</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="font-mono text-xs text-gray-600">@p.IdNumber</td>
+                            <td>
+                                <a href="tel:@p.PhoneNumber" class="text-sm font-medium text-gray-700 hover:text-green-700">@p.PhoneNumber</a>
+                            </td>
+                            <td>
+                                <span class="badge badge-info">@p.PreferredLanguage.ToUpper()</span>
+                            </td>
+                            <td>
+                                <div class="flex flex-wrap gap-1">
+                                    @if (p.ChronicConditions.Any())
+                                    {
+                                        @foreach (var c in p.ChronicConditions.Take(2))
+                                        {
+                                            <span class="badge badge-warning">@c</span>
+                                        }
+                                        @if (p.ChronicConditions.Count > 2)
+                                        {
+                                            <span class="badge badge-neutral">+@(p.ChronicConditions.Count - 2)</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-xs text-gray-400">None</span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <a href="/patients/details?id=@p.Id"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-green-50 text-green-700 hover:bg-green-100 border border-green-200 transition-colors">
+                                        View
+                                    </a>
+                                    <a href="/patients/vitalsigns?patientId=@p.Id"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors">
+                                        Vitals
+                                    </a>
+                                    <a href="/patients/edit?id=@p.Id"
+                                       class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-gray-500 hover:bg-gray-100 border border-transparent transition-colors">
+                                        Edit
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
 
-<div class="flex items-center justify-between mt-4">
-    <div class="text-sm text-gray-600">Showing @Model.Patients.Count of @Model.TotalCount</div>
-    <div class="flex gap-2">
-        @{
-            var prevPage = Model.Page > 1 ? Model.Page - 1 : 1;
-            var nextPage = (Model.Page * Model.PageSize) < Model.TotalCount ? Model.Page + 1 : Model.Page;
-        }
-        <a class="btn bg-gray-200 hover:bg-gray-300" href="/patients?search=@Model.SearchTerm&page=@prevPage&pageSize=@Model.PageSize">Prev</a>
-        <a class="btn bg-gray-200 hover:bg-gray-300" href="/patients?search=@Model.SearchTerm&page=@nextPage&pageSize=@Model.PageSize">Next</a>
-    </div>
+        <!-- Pagination -->
+        <div class="flex items-center justify-between px-5 py-4 border-t border-gray-100 bg-gray-50 rounded-b-xl">
+            <p class="text-sm text-gray-500">
+                Showing <span class="font-semibold text-gray-700">@from–@to</span> of <span class="font-semibold text-gray-700">@Model.TotalCount</span> patients
+            </p>
+            <div class="flex items-center gap-1.5">
+                @if (Model.Page > 1)
+                {
+                    <a href="/patients?search=@Model.SearchTerm&page=@(Model.Page - 1)&pageSize=@Model.PageSize"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 transition-colors">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><path d="M15 18l-6-6 6-6"/></svg>
+                        Prev
+                    </a>
+                }
+
+                @{
+                    var startPage = Math.Max(1, Model.Page - 2);
+                    var endPage   = Math.Min(totalPages, startPage + 4);
+                }
+                @for (var pg = startPage; pg <= endPage; pg++)
+                {
+                    var pgCopy = pg;
+                    if (pgCopy == Model.Page)
+                    {
+                        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-sm font-bold text-white" style="background:#0D7A5F">@pgCopy</span>
+                    }
+                    else
+                    {
+                        <a href="/patients?search=@Model.SearchTerm&page=@pgCopy&pageSize=@Model.PageSize"
+                           class="inline-flex items-center justify-center w-8 h-8 rounded-lg text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 transition-colors">@pgCopy</a>
+                    }
+                }
+
+                @if (Model.Page < totalPages)
+                {
+                    <a href="/patients?search=@Model.SearchTerm&page=@(Model.Page + 1)&pageSize=@Model.PageSize"
+                       class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:bg-gray-50 transition-colors">
+                        Next
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><path d="M9 18l6-6-6-6"/></svg>
+                    </a>
+                }
+            </div>
+        </div>
+    }
 </div>

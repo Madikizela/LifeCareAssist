@@ -18,6 +18,17 @@ public class ApplicationDbContext : DbContext
     public DbSet<EmergencyCall> EmergencyCalls => Set<EmergencyCall>();
     public DbSet<User> Users => Set<User>();
     public DbSet<PasswordResetToken> PasswordResetTokens => Set<PasswordResetToken>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<MedicationStockForecast> StockForecasts => Set<MedicationStockForecast>();
+    public DbSet<NotificationQueue> NotificationQueue => Set<NotificationQueue>();
+    public DbSet<CommunityHealthWorker> CommunityHealthWorkers => Set<CommunityHealthWorker>();
+    public DbSet<CommunityHealthWorkerVisit> CommunityHealthWorkerVisits => Set<CommunityHealthWorkerVisit>();
+    public DbSet<VitalSign> VitalSigns => Set<VitalSign>();
+    public DbSet<Referral> Referrals => Set<Referral>();
+    public DbSet<PregnancyRecord> PregnancyRecords => Set<PregnancyRecord>();
+    public DbSet<AntenatalVisit> AntenatalVisits => Set<AntenatalVisit>();
+    public DbSet<ClinicQueueEntry> ClinicQueue => Set<ClinicQueueEntry>();
+    public DbSet<MedicationAdherenceAlert> MedicationAdherenceAlerts => Set<MedicationAdherenceAlert>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -111,6 +122,96 @@ public class ApplicationDbContext : DbContext
                   .WithMany()
                   .HasForeignKey(e => e.UserId)
                   .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CommunityHealthWorker>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId);
+            entity.HasOne(e => e.Clinic).WithMany().HasForeignKey(e => e.ClinicId).IsRequired(false);
+        });
+
+        modelBuilder.Entity<CommunityHealthWorkerVisit>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.HealthWorker).WithMany(h => h.Visits).HasForeignKey(e => e.HealthWorkerId);
+            entity.HasOne(e => e.Patient).WithMany().HasForeignKey(e => e.PatientId);
+            entity.HasIndex(e => new { e.HealthWorkerId, e.VisitDate });
+        });
+
+        modelBuilder.Entity<VitalSign>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Patient).WithMany(p => p.VitalSigns).HasForeignKey(e => e.PatientId);
+            entity.HasIndex(e => new { e.PatientId, e.RecordedAt });
+        });
+
+        modelBuilder.Entity<Referral>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Patient).WithMany(p => p.Referrals).HasForeignKey(e => e.PatientId);
+            entity.HasOne(e => e.FromClinic).WithMany().HasForeignKey(e => e.FromClinicId).IsRequired(false);
+            entity.HasOne(e => e.ToClinic).WithMany().HasForeignKey(e => e.ToClinicId).IsRequired(false);
+            entity.HasIndex(e => e.PatientId);
+        });
+
+        modelBuilder.Entity<PregnancyRecord>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Patient).WithMany(p => p.PregnancyRecords).HasForeignKey(e => e.PatientId);
+        });
+
+        modelBuilder.Entity<AntenatalVisit>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Pregnancy).WithMany(p => p.AntenatalVisits).HasForeignKey(e => e.PregnancyId);
+        });
+
+        modelBuilder.Entity<ClinicQueueEntry>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Clinic).WithMany(c => c.QueueEntries).HasForeignKey(e => e.ClinicId);
+            entity.HasOne(e => e.Patient).WithMany().HasForeignKey(e => e.PatientId);
+            entity.HasOne(e => e.Appointment).WithMany().HasForeignKey(e => e.AppointmentId).IsRequired(false);
+            entity.HasIndex(e => new { e.ClinicId, e.CheckedInAt });
+        });
+
+        modelBuilder.Entity<MedicationAdherenceAlert>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasOne(e => e.Patient).WithMany().HasForeignKey(e => e.PatientId);
+            entity.HasOne(e => e.Medication).WithMany().HasForeignKey(e => e.MedicationId);
+            entity.HasIndex(e => new { e.PatientId, e.CreatedAt });
+        });
+
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => e.Timestamp);
+            entity.HasIndex(e => new { e.ResourceType, e.ResourceId });
+            entity.HasOne(e => e.User)
+                  .WithMany()
+                  .HasForeignKey(e => e.UserId)
+                  .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<MedicationStockForecast>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.ClinicId, e.MedicationName, e.ForecastGeneratedAt });
+            entity.HasOne(e => e.Clinic)
+                  .WithMany(c => c.StockForecasts)
+                  .HasForeignKey(e => e.ClinicId);
+        });
+
+        modelBuilder.Entity<NotificationQueue>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.HasIndex(e => new { e.Status, e.ScheduledFor });
+            entity.HasOne(e => e.Patient)
+                  .WithMany()
+                  .HasForeignKey(e => e.PatientId)
+                  .IsRequired(false);
         });
     }
 }

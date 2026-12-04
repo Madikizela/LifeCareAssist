@@ -2,132 +2,165 @@
 @model AppointmentsIndexModel
 @{
     ViewData["Title"] = "Appointments";
+    var totalPages  = Model.PageSize > 0 ? (int)Math.Ceiling((double)Model.TotalCount / Model.PageSize) : 1;
+    var from = Model.TotalCount == 0 ? 0 : ((Model.Page - 1) * Model.PageSize) + 1;
+    var to   = Math.Min(Model.Page * Model.PageSize, Model.TotalCount);
+    var baseUrl = "/appointments" + (string.IsNullOrEmpty(Model.Filter) ? "" : "?filter=" + Model.Filter);
+    var sep     = string.IsNullOrEmpty(Model.Filter) ? "?" : "&";
+
+    string BadgeClass(string s) => s switch {
+        "scheduled" => "badge-info",
+        "confirmed" => "badge-success",
+        "completed" => "badge-success",
+        "missed"    => "badge-danger",
+        "cancelled" => "badge-neutral",
+        _           => "badge-neutral"
+    };
+    string LeftBorderColor(string s) => s switch {
+        "pending"   => "#3B82F6",
+        "scheduled" => "#6366F1",
+        "confirmed" => "#22C55E",
+        "completed" => "#22C55E",
+        "missed"    => "#EF4444",
+        "cancelled" => "#9CA3AF",
+        _           => "#E2E8F0"
+    };
 }
 
-<div class="flex justify-between items-center mb-6">
-    <h1 class="text-3xl font-bold">Appointments</h1>
-    <a href="/appointments/create" class="btn btn-primary">+ Schedule Appointment</a>
-</div>
-
-<div class="card mb-6">
-    <div class="flex gap-2 overflow-x-auto">
-        <a href="/appointments" class="btn @(string.IsNullOrEmpty(Model.Filter) ? "btn-primary" : "bg-gray-200 hover:bg-gray-300")">All</a>
-        <a href="/appointments?filter=today" class="btn @(Model.Filter == "today" ? "btn-primary" : "bg-gray-200 hover:bg-gray-300")">Today</a>
-        <a href="/appointments?filter=upcoming" class="btn @(Model.Filter == "upcoming" ? "btn-primary" : "bg-gray-200 hover:bg-gray-300")">Upcoming</a>
-        <a href="/appointments?filter=completed" class="btn @(Model.Filter == "completed" ? "btn-primary" : "bg-gray-200 hover:bg-gray-300")">Completed</a>
-        <a href="/appointments?filter=missed" class="btn @(Model.Filter == "missed" ? "btn-primary" : "bg-gray-200 hover:bg-gray-300")">Missed</a>
+<div class="page-header">
+    <div>
+        <h1 class="text-2xl font-bold text-gray-900">Appointments</h1>
+        <p class="page-sub">@Model.TotalCount total · showing @from–@to</p>
     </div>
+    <a href="/appointments/create" class="btn btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" class="w-4 h-4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Schedule Appointment
+    </a>
 </div>
 
-<div class="grid grid-cols-1 gap-6">
-    @foreach (var appointment in Model.Appointments)
+<!-- Filter tabs -->
+<div class="card p-1.5 mb-6 inline-flex gap-1 flex-wrap">
+    @foreach (var tab in new[] {
+        new { Label = "All",       Val = "" },
+        new { Label = "Today",     Val = "today" },
+        new { Label = "Upcoming",  Val = "upcoming" },
+        new { Label = "Completed", Val = "completed" },
+        new { Label = "Missed",    Val = "missed" },
+    })
     {
-        <div class="card border-l-4 @GetStatusBorderClass(appointment.Status)">
-            <div class="flex justify-between items-start mb-4">
-                <div>
-                    <h3 class="text-xl font-bold">@appointment.Patient.FirstName @appointment.Patient.LastName</h3>
-                    <p class="text-gray-600">@appointment.Patient.PhoneNumber</p>
-                </div>
-                <span class="px-3 py-1 rounded-full text-sm font-semibold @GetStatusBadgeClass(appointment.Status)">
-                    @appointment.Status.ToUpper()
-                </span>
-            </div>
-
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
-                <div>
-                    <p class="text-sm text-gray-600">Date & Time</p>
-                    <p class="font-semibold">@appointment.ScheduledDateTime.ToString("dd MMM yyyy")</p>
-                    <p class="text-sm">@appointment.ScheduledDateTime.ToString("HH:mm")</p>
-                </div>
-                <div>
-                    <p class="text-sm text-gray-600">Type</p>
-                    <p class="font-semibold">@appointment.AppointmentType.Replace("_", " ")</p>
-                </div>
-                <div>
-                    <p class="text-sm text-gray-600">Clinic</p>
-                    <p class="font-semibold">@(appointment.Clinic?.Name ?? "Not specified")</p>
-                </div>
-                <div>
-                    <p class="text-sm text-gray-600">Status</p>
-                    <p class="font-semibold">
-                        @if (appointment.ScheduledDateTime < DateTime.Now && appointment.Status == "scheduled")
-                        {
-                            <span class="text-red-600">Overdue</span>
-                        }
-                        else if (appointment.ScheduledDateTime.Date == DateTime.Today && appointment.Status == "scheduled")
-                        {
-                            <span class="text-green-600">Today</span>
-                        }
-                        else
-                        {
-                            <span>@appointment.Status</span>
-                        }
-                    </p>
-                </div>
-            </div>
-
-            @if (!string.IsNullOrEmpty(appointment.Notes))
-            {
-                <div class="bg-gray-50 p-3 rounded mb-4">
-                    <p class="text-sm text-gray-700">@appointment.Notes</p>
-                </div>
-            }
-
-            <div class="flex gap-2">
-                <a href="/patients/details?id=@appointment.PatientId" class="btn btn-primary text-sm">View Patient</a>
-                @if (appointment.Status == "scheduled")
-                {
-                    <form method="post" asp-page-handler="MarkCompleted" asp-route-id="@appointment.Id" class="inline">
-                        <button type="submit" class="btn btn-secondary text-sm">Mark Completed</button>
-                    </form>
-                    <form method="post" asp-page-handler="MarkMissed" asp-route-id="@appointment.Id" class="inline">
-                        <button type="submit" class="btn bg-red-100 text-red-800 hover:bg-red-200 text-sm">Mark Missed</button>
-                    </form>
-                }
-            </div>
-        </div>
+        var active = Model.Filter == tab.Val;
+        <a href="/appointments@(string.IsNullOrEmpty(tab.Val) ? "" : "?filter=" + tab.Val)"
+           class="px-4 py-2 rounded-lg text-sm font-medium transition-colors @(active ? "text-white shadow-sm" : "text-gray-500 hover:text-gray-900 hover:bg-gray-100")"
+           style="@(active ? "background:linear-gradient(135deg,#0D7A5F,#0A5C48)" : "")">
+            @tab.Label
+        </a>
     }
 </div>
 
 @if (!Model.Appointments.Any())
 {
-    <div class="card text-center py-12">
-        <div class="text-6xl mb-4">📅</div>
-        <h3 class="text-xl font-bold mb-2">No Appointments Found</h3>
-        <p class="text-gray-600 mb-4">Schedule an appointment for a patient</p>
-        <a href="/appointments/create" class="btn btn-primary">Schedule First Appointment</a>
+    <div class="card empty-state">
+        <div class="empty-icon">📅</div>
+        <p class="font-semibold text-gray-600 mb-1">No appointments found</p>
+        <p class="text-sm">@(Model.Filter == "today" ? "No appointments scheduled for today." : Model.Filter == "missed" ? "No missed appointments." : "Schedule an appointment to get started.")</p>
+        <a href="/appointments/create" class="btn btn-primary mt-4 inline-flex">Schedule Appointment</a>
     </div>
 }
+else
+{
+    <div class="space-y-3">
+        @foreach (var appt in Model.Appointments)
+        {
+            var initials    = $"{appt.Patient.FirstName[0]}{appt.Patient.LastName[0]}".ToUpper();
+            var isToday     = appt.ScheduledDateTime.Date == DateTime.Today;
+            var isOverdue   = appt.ScheduledDateTime < DateTime.Now && appt.Status == "scheduled";
+            var borderColor = LeftBorderColor(appt.Status);
 
-<div class="flex items-center justify-between mt-4">
-    <div class="text-sm text-gray-600">Showing @Model.Appointments.Count of @Model.TotalCount</div>
-    <div class="flex gap-2">
-        @{
-            var prevPage = Model.Page > 1 ? Model.Page - 1 : 1;
-            var nextPage = (Model.Page * Model.PageSize) < Model.TotalCount ? Model.Page + 1 : Model.Page;
-            var baseUrl = "/appointments" + (string.IsNullOrEmpty(Model.Filter) ? "" : ("?filter=" + Model.Filter));
-            var sep = string.IsNullOrEmpty(Model.Filter) ? "?" : "&";
+            <div class="card p-5 border-l-4" style="border-left-color:@borderColor">
+                <div class="flex items-start justify-between gap-4">
+                    <!-- Patient info -->
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="avatar flex-shrink-0" style="width:2.75rem;height:2.75rem;font-size:0.875rem">@initials</div>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <h3 class="font-bold text-gray-900">@appt.Patient.FirstName @appt.Patient.LastName</h3>
+                                <span class="badge @BadgeClass(appt.Status)">@appt.Status</span>
+                                @if (isToday && appt.Status == "scheduled")
+                                {
+                                    <span class="badge badge-success">Today</span>
+                                }
+                                @if (isOverdue)
+                                {
+                                    <span class="badge badge-danger">Overdue</span>
+                                }
+                            </div>
+                            <p class="text-sm text-gray-400 mt-0.5">@appt.Patient.PhoneNumber</p>
+                        </div>
+                    </div>
+
+                    <!-- Date/time block -->
+                    <div class="flex-shrink-0 text-right">
+                        <div class="text-sm font-bold text-gray-800">@appt.ScheduledDateTime.ToString("dd MMM yyyy")</div>
+                        <div class="text-xs text-gray-400 mt-0.5">@appt.ScheduledDateTime.ToString("HH:mm")</div>
+                    </div>
+                </div>
+
+                <!-- Details row -->
+                <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mt-4">
+                    <div>
+                        <p class="text-xs text-gray-400 mb-0.5">Appointment type</p>
+                        <p class="text-sm font-semibold text-gray-700 capitalize">@appt.AppointmentType.Replace("_", " ")</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-gray-400 mb-0.5">Clinic</p>
+                        <p class="text-sm font-semibold text-gray-700 truncate">@(appt.Clinic?.Name ?? "Not specified")</p>
+                    </div>
+                    @if (!string.IsNullOrEmpty(appt.Notes))
+                    {
+                        <div class="md:col-span-1">
+                            <p class="text-xs text-gray-400 mb-0.5">Notes</p>
+                            <p class="text-sm text-gray-600 truncate">@appt.Notes</p>
+                        </div>
+                    }
+                </div>
+
+                <!-- Actions -->
+                <div class="flex items-center gap-2 flex-wrap mt-4 pt-3 border-t border-gray-100">
+                    <a href="/patients/details?id=@appt.PatientId" class="btn btn-secondary text-xs py-1.5">View Patient</a>
+                    @if (appt.Status == "scheduled" || appt.Status == "confirmed")
+                    {
+                        <form method="post" asp-page-handler="MarkCompleted" asp-route-id="@appt.Id" class="inline">
+                            <button type="submit" class="btn text-xs py-1.5 font-semibold" style="background:#F0FAF7;color:#0D7A5F;border:1px solid #B2D8CF">
+                                ✓ Mark Completed
+                            </button>
+                        </form>
+                        <form method="post" asp-page-handler="MarkMissed" asp-route-id="@appt.Id" class="inline">
+                            <button type="submit" class="btn btn-ghost text-xs py-1.5 text-red-500 hover:bg-red-50">Mark Missed</button>
+                        </form>
+                    }
+                </div>
+            </div>
         }
-        <a class="btn bg-gray-200 hover:bg-gray-300" href="@($"{baseUrl}{sep}page={prevPage}&pageSize={Model.PageSize}")">Prev</a>
-        <a class="btn bg-gray-200 hover:bg-gray-300" href="@($"{baseUrl}{sep}page={nextPage}&pageSize={Model.PageSize}")">Next</a>
     </div>
-</div>
-@functions {
-    string GetStatusBorderClass(string status) => status switch
-    {
-        "scheduled" => "border-blue-500",
-        "completed" => "border-green-500",
-        "missed" => "border-red-500",
-        "cancelled" => "border-gray-500",
-        _ => "border-gray-300"
-    };
 
-    string GetStatusBadgeClass(string status) => status switch
-    {
-        "scheduled" => "bg-blue-100 text-blue-800",
-        "completed" => "bg-green-100 text-green-800",
-        "missed" => "bg-red-100 text-red-800",
-        "cancelled" => "bg-gray-100 text-gray-800",
-        _ => "bg-gray-100 text-gray-800"
-    };
+    <!-- Pagination -->
+    <div class="flex items-center justify-between mt-6 pt-4 border-t border-gray-100">
+        <p class="text-sm text-gray-400">Showing <span class="font-semibold text-gray-700">@from–@to</span> of <span class="font-semibold text-gray-700">@Model.TotalCount</span></p>
+        <div class="flex gap-1.5">
+            @if (Model.Page > 1)
+            {
+                <a href="@($"{baseUrl}{sep}page={Model.Page - 1}&pageSize={Model.PageSize}")"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:bg-gray-50">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><path d="M15 18l-6-6 6-6"/></svg> Prev
+                </a>
+            }
+            @if (Model.Page < totalPages)
+            {
+                <a href="@($"{baseUrl}{sep}page={Model.Page + 1}&pageSize={Model.PageSize}")"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-medium text-gray-600 bg-white border border-gray-200 hover:bg-gray-50">
+                    Next <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5"><path d="M9 18l6-6-6-6"/></svg>
+                </a>
+            }
+        </div>
+    </div>
 }

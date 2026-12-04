@@ -1,0 +1,81 @@
+@page
+@model RuralHealthcare.Web.Pages.HealthWorker.CommunityVisitsModel
+@{
+    ViewData["Title"] = "Community Health Worker Visits";
+}
+
+<h1 class="text-3xl font-bold mb-6">🏠 Community Visits</h1>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="card bg-gradient-to-br from-green-500 to-green-600 text-white p-5">
+        <p class="text-sm opacity-80">Today's Visits</p>
+        <p class="text-4xl font-bold mt-1">@Model.TodayVisits.Count</p>
+    </div>
+    <div class="card bg-gradient-to-br from-blue-500 to-blue-600 text-white p-5">
+        <p class="text-sm opacity-80">Visits This Week</p>
+        <p class="text-4xl font-bold mt-1">@Model.TotalVisitsThisWeek</p>
+    </div>
+    <div class="card bg-gradient-to-br from-red-500 to-red-600 text-white p-5">
+        <p class="text-sm opacity-80">Referrals Needed</p>
+        <p class="text-4xl font-bold mt-1">@Model.ReferralsNeeded</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div class="card">
+        <div class="p-6">
+            <h2 class="text-xl font-bold mb-4">Today's Visits</h2>
+            @if (!Model.TodayVisits.Any())
+            {
+                <p class="text-gray-400 text-center py-6">No visits recorded today</p>
+            }
+            @foreach (var v in Model.TodayVisits)
+            {
+                <div class="flex items-center justify-between py-3 border-b last:border-0">
+                    <div>
+                        <p class="font-semibold">@v.Patient.FirstName @v.Patient.LastName</p>
+                        <p class="text-sm text-gray-500">@v.VisitType.Replace("_", " ") · @v.VisitDate.ToString("HH:mm")</p>
+                        @if (v.RequiresClinicReferral)
+                        {
+                            <span class="text-xs text-red-600 font-bold">⚠ Referral needed: @v.ReferralReason</span>
+                        }
+                        @if (v.GpsLatitude.HasValue)
+                        {
+                            <p class="text-xs text-gray-400">📍 GPS: @v.GpsLatitude?.ToString("0.0000"), @v.GpsLongitude?.ToString("0.0000")</p>
+                        }
+                    </div>
+                    <span class="text-sm @(v.MedicationTaken ? "text-green-600" : "text-red-500") font-semibold whitespace-nowrap ml-4">
+                        @(v.MedicationTaken ? "✓ Meds taken" : "✗ Meds missed")
+                    </span>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="p-6">
+            <h2 class="text-xl font-bold mb-1">Missed Patients</h2>
+            <p class="text-sm text-gray-500 mb-4">Chronic patients not visited in 7+ days</p>
+            @if (!Model.MissedPatients.Any())
+            {
+                <p class="text-gray-400 text-center py-6">✅ All chronic patients visited recently</p>
+            }
+            @foreach (var p in Model.MissedPatients)
+            {
+                <div class="flex items-center justify-between py-3 border-b last:border-0">
+                    <div>
+                        <p class="font-semibold">@p.FirstName @p.LastName</p>
+                        <p class="text-sm text-gray-500">@string.Join(", ", p.ChronicConditions.Take(2))</p>
+                        @if (!string.IsNullOrEmpty(p.HomeAddress))
+                        {
+                            <p class="text-xs text-gray-400">📍 @p.HomeAddress</p>
+                        }
+                    </div>
+                    <a href="tel:@p.PhoneNumber" class="text-sm text-primary font-semibold hover:underline whitespace-nowrap ml-4">
+                        📞 Call
+                    </a>
+                </div>
+            }
+        </div>
+    </div>
+</div>

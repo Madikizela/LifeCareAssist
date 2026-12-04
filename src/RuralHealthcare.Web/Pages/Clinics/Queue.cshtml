@@ -1,0 +1,89 @@
+@page
+@model RuralHealthcare.Web.Pages.Clinics.QueueModel
+@{
+    ViewData["Title"] = "Queue — " + Model.Clinic?.Name;
+}
+
+<meta http-equiv="refresh" content="30">
+
+<div class="flex items-center justify-between mb-6">
+    <div>
+        <a href="/admin/clinics" class="text-sm text-gray-500 hover:text-primary">← Back to Clinics</a>
+        <h1 class="text-3xl font-bold mt-1">🏥 Clinic Queue</h1>
+        <p class="text-gray-500">@Model.Clinic?.Name · Auto-refreshes every 30 seconds</p>
+    </div>
+</div>
+
+<div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="card bg-gradient-to-br from-orange-400 to-orange-500 text-white p-5 text-center">
+        <p class="text-4xl font-bold">@Model.Waiting</p>
+        <p class="text-sm opacity-80 mt-1">Waiting</p>
+    </div>
+    <div class="card bg-gradient-to-br from-green-500 to-green-600 text-white p-5 text-center">
+        <p class="text-4xl font-bold">@Model.SeenToday</p>
+        <p class="text-sm opacity-80 mt-1">Seen Today</p>
+    </div>
+    <div class="card bg-gradient-to-br from-blue-500 to-blue-600 text-white p-5 text-center">
+        <p class="text-4xl font-bold">@Math.Round(Model.AvgWaitMinutes)</p>
+        <p class="text-sm opacity-80 mt-1">Avg Wait (min)</p>
+    </div>
+</div>
+
+<div class="card">
+    <div class="p-6">
+        <h2 class="text-xl font-bold mb-4">Current Queue</h2>
+        @if (!Model.Queue.Any())
+        {
+            <p class="text-center text-gray-400 py-8 text-lg">Queue is empty</p>
+        }
+        else
+        {
+            <div class="space-y-3">
+                @foreach (var entry in Model.Queue)
+                {
+                    var isCalled = entry.Status == "called";
+                    var rowBg = isCalled ? "bg-yellow-50 border-yellow-200" : "bg-gray-50 border-gray-200";
+                    var avatarBg = isCalled ? "bg-yellow-500" : "bg-primary";
+                    <div class="flex items-center justify-between p-4 border @rowBg rounded-lg">
+                        <div class="flex items-center gap-4">
+                            <div class="w-12 h-12 rounded-full @avatarBg text-white flex items-center justify-center font-bold text-xl">
+                                @entry.QueueNumber
+                            </div>
+                            <div>
+                                <p class="font-semibold">@entry.Patient.FirstName @entry.Patient.LastName</p>
+                                <p class="text-sm text-gray-500">
+                                    @(entry.Appointment?.AppointmentType ?? "Walk-in") · Checked in @entry.CheckedInAt.ToString("HH:mm")
+                                </p>
+                                @if (isCalled)
+                                {
+                                    <span class="text-xs text-yellow-700 font-bold">📢 Called at @entry.CalledAt?.ToString("HH:mm")</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            @if (!isCalled)
+                            {
+                                <form method="post" asp-page-handler="Call">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="entryId" value="@entry.Id" />
+                                    <input type="hidden" name="ClinicId" value="@Model.ClinicId" />
+                                    <button type="submit" class="px-3 py-1.5 bg-yellow-500 text-white rounded-lg text-sm font-semibold hover:bg-yellow-600 transition-colors">
+                                        📢 Call
+                                    </button>
+                                </form>
+                            }
+                            <form method="post" asp-page-handler="Seen">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="entryId" value="@entry.Id" />
+                                <input type="hidden" name="ClinicId" value="@Model.ClinicId" />
+                                <button type="submit" class="px-3 py-1.5 bg-green-600 text-white rounded-lg text-sm font-semibold hover:bg-green-700 transition-colors">
+                                    ✅ Seen
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
