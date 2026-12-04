@@ -1,0 +1,133 @@
+@page
+@model RuralHealthcare.Web.Pages.Remedies.IndexModel
+@{
+    ViewData["Title"] = "Natural Remedy Advisor";
+}
+
+<div class="max-w-4xl mx-auto">
+    <!-- Header Card -->
+    <div class="card mb-6" style="background: linear-gradient(135deg, #16A34A, #0D9488); color: white; border: none">
+        <div class="flex items-center gap-4">
+            <div style="font-size: 3rem">🌿</div>
+            <div class="flex-1">
+                <h1 class="text-2xl font-bold mb-1">Natural Remedy Advisor</h1>
+                <p class="text-sm opacity-90">Traditional South African home remedies for common ailments</p>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.SelectedRemedy == null)
+    {
+        <!-- Search Field -->
+        <div class="card mb-6">
+            <form method="post" asp-page-handler="Search">
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold mb-2">Describe your symptoms</label>
+                    <textarea name="searchQuery" rows="3" class="input" 
+                              placeholder="e.g., I have a sore throat, mild fever and body aches" 
+                              required>@Model.SearchQuery</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">🔍 Find Remedies</button>
+            </form>
+        </div>
+
+        <!-- Quick Select Chips -->
+        <div class="card">
+            <h2 class="text-lg font-bold mb-2">🏥 Common Conditions</h2>
+            <p class="text-sm text-gray-600 mb-4">Click to get instant remedy suggestions</p>
+            
+            <div class="flex flex-wrap gap-2">
+                @foreach (var condition in Model.CommonConditions)
+                {
+                    <form method="post" asp-page-handler="SelectCondition" class="inline">
+                        <input type="hidden" name="condition" value="@condition.Name" />
+                        <button type="submit" class="inline-flex items-center gap-2 px-3 py-2 rounded-full bg-white border border-gray-300 hover:border-green-600 hover:bg-green-50 transition-all text-sm font-medium">
+                            <span>@condition.Emoji</span>
+                            <span>@condition.Name</span>
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Remedy Result -->
+        <div class="mb-4">
+            <button onclick="window.location.href='/remedies'" class="btn bg-gray-200 hover:bg-gray-300">
+                ← Back to Search
+            </button>
+        </div>
+
+        <!-- Condition Header -->
+        <div class="card mb-6" style="@(Model.SelectedRemedy.SafeAtHome ? "background: #DCFCE7; border-color: #16A34A;" : "background: #FEF3C7; border-color: #F59E0B;")">
+            <div class="flex items-start gap-4">
+                <div style="font-size: 2.5rem">@(Model.SelectedRemedy.SafeAtHome ? "✅" : "⚠️")</div>
+                <div class="flex-1">
+                    <h2 class="text-2xl font-bold mb-1">@Model.SelectedRemedy.Condition</h2>
+                    <p class="text-sm font-semibold mb-2" style="color: @(Model.SelectedRemedy.SafeAtHome ? "#16A34A" : "#F59E0B")">
+                        @(Model.SelectedRemedy.SafeAtHome ? "Can be managed at home" : "Needs medical attention")
+                    </p>
+                    <p class="text-sm leading-relaxed">@Model.SelectedRemedy.Explanation</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Remedies -->
+        <div class="card mb-6">
+            <h3 class="text-lg font-bold mb-4">🌿 Home Remedies</h3>
+            
+            @for (int i = 0; i < Model.SelectedRemedy.Remedies.Count; i++)
+            {
+                var remedy = Model.SelectedRemedy.Remedies[i];
+                var colors = new[] { "#16A34A", "#0D9488", "#2563EB", "#7C3AED", "#D97706", "#DC2626" };
+                var color = colors[i % colors.Length];
+                
+                <div class="mb-4 p-4 bg-white rounded-lg border-l-4" style="border-left-color: @color; box-shadow: 0 1px 3px rgba(0,0,0,0.05)">
+                    <div class="flex gap-3">
+                        <div class="flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center text-2xl" style="background-color: @(color)20">
+                            @remedy.Emoji
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2">
+                                <div class="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold" style="background-color: @color">
+                                    @(i + 1)
+                                </div>
+                                <h4 class="font-bold">@remedy.Name</h4>
+                            </div>
+                            <p class="text-sm text-gray-700 leading-relaxed">@remedy.How</p>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Warnings -->
+        <div class="card mb-6" style="background: #FEF2F2; border-color: #EF4444">
+            <div class="flex items-start gap-3 mb-3">
+                <svg class="w-5 h-5 text-red-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+                <h4 class="font-bold text-red-800">When to See a Doctor</h4>
+            </div>
+            
+            @foreach (var warning in Model.SelectedRemedy.Warnings)
+            {
+                <div class="flex gap-2 mb-2 text-sm text-red-900">
+                    <span>→</span>
+                    <span>@warning</span>
+                </div>
+            }
+        </div>
+
+        <!-- Disclaimer -->
+        <div class="card" style="background: #F3F4F6">
+            <div class="flex gap-2 text-xs text-gray-600 italic">
+                <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>These are traditional remedies for informational purposes only. Always consult a qualified healthcare professional for diagnosis and treatment.</span>
+            </div>
+        </div>
+    }
+</div>
