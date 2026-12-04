@@ -163,6 +163,192 @@
     </div>
 </div>
 
+<!-- ── NATURAL REMEDY ADVISOR ─────────────────────────────────────────────── -->
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
+    <div class="text-center mb-12">
+        <span class="inline-block px-3 py-1 rounded-full text-xs font-bold mb-4" style="background:#DCFCE7;color:#15803D;border:1px solid #86EFAC">FREE · NO LOGIN REQUIRED</span>
+        <h2 class="text-3xl font-bold text-gray-900 mb-3" style="font-family:'Sora',sans-serif;letter-spacing:-0.015em">🌿 Natural Remedy Advisor</h2>
+        <p class="text-gray-500 text-lg max-w-2xl mx-auto">Traditional South African home remedies for 18 common ailments. Select a condition or describe your symptoms.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 items-start">
+
+        <!-- Left: condition chips + search -->
+        <div class="lg:col-span-2">
+            <!-- Search -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200 mb-5" style="box-shadow:0 4px 16px rgba(0,0,0,0.06)">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Describe your symptoms</label>
+                <form id="remedySearchForm" onsubmit="searchRemedy(event)">
+                    <textarea id="remedySearchInput" rows="2" class="input mb-3" placeholder="e.g. sore throat and mild fever…"></textarea>
+                    <button type="submit" class="btn btn-primary w-full text-sm">🔍 Find Remedy</button>
+                </form>
+            </div>
+
+            <!-- Quick chips -->
+            <div class="bg-white rounded-2xl p-5 border border-gray-200" style="box-shadow:0 4px 16px rgba(0,0,0,0.06)">
+                <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Common Conditions</p>
+                <div class="flex flex-wrap gap-2" id="conditionChips">
+                    @foreach (var c in new[] {
+                        ("🤧","Common Cold"), ("🤒","Flu / Fever"), ("🤢","Nausea / Vomiting"),
+                        ("🫁","Cough"), ("🤕","Headache"), ("😮‍💨","Sore Throat"),
+                        ("🫀","High Blood Pressure"), ("🩸","Diarrhoea"), ("💊","Stomach Pain"),
+                        ("😴","Insomnia"), ("🦷","Toothache"), ("🔴","Skin Rash"),
+                        ("🫃","Constipation"), ("😮","Acid Reflux"), ("🌡️","Malaria Symptoms"),
+                        ("💧","Dehydration"), ("🦵","Muscle Pain"), ("👁️","Eye Infection")
+                    })
+                    {
+                        <button type="button" onclick="selectCondition('@c.Item2')"
+                                class="condition-chip inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 bg-white hover:border-green-600 hover:bg-green-50 transition-all text-xs font-medium">
+                            <span>@c.Item1</span><span>@c.Item2</span>
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: remedy result panel -->
+        <div class="lg:col-span-3" id="remedyResultPanel">
+            <!-- Placeholder -->
+            <div id="remedyPlaceholder" class="bg-white rounded-2xl p-10 border border-dashed border-gray-300 text-center" style="box-shadow:0 4px 16px rgba(0,0,0,0.04)">
+                <div style="font-size:4rem" class="mb-4">🌿</div>
+                <p class="font-semibold text-gray-700 mb-1">Select a condition or search your symptoms</p>
+                <p class="text-sm text-gray-400">Remedy suggestions will appear here</p>
+            </div>
+            <!-- Result -->
+            <div id="remedyResult" class="hidden"></div>
+        </div>
+    </div>
+
+    <div class="text-center mt-8">
+        <a href="/remedies" class="inline-flex items-center gap-2 text-sm font-semibold text-green-700 hover:underline">
+            🌿 Open full Remedy Advisor →
+        </a>
+    </div>
+</div>
+
+<script nonce="@HttpContext.Items["CspNonce"]">
+// ── Remedy knowledge base (subset matching RemedyKnowledgeBase.cs) ──────────
+var REMEDIES = {
+  "common cold":          { cond:"Common Cold", safe:true, emoji:"🤧", explanation:"Viral upper respiratory infection. Resolves in 7–10 days with rest and hydration.", remedies:[{e:"💨",n:"Steam Inhalation",h:"Boil water, add eucalyptus oil or crushed mint. Cover head with towel and inhale for 10 minutes."},{e:"🍯",n:"Honey & Ginger",h:"Mix 1 tsp grated ginger with 1 tsp honey. Take 3 times daily."},{e:"🍲",n:"Hot Chicken Broth",h:"Warm broth clears mucus and keeps you hydrated. Add garlic for immune support."},{e:"🧂",n:"Saltwater Nasal Rinse",h:"Mix ¼ tsp salt in 1 cup warm water. Sniff gently into each nostril."},{e:"🧄",n:"Garlic",h:"Eat 1–2 raw garlic cloves daily. Garlic has natural antiviral properties."}], warnings:["See a doctor if fever exceeds 39°C","Clinic if symptoms worsen after 5 days","Children under 2 — see doctor immediately"] },
+  "flu":                  { cond:"Fever / Flu", safe:true, emoji:"🤒", explanation:"Flu causes fever, body aches, fatigue and respiratory symptoms lasting 1–2 weeks.", remedies:[{e:"🛁",n:"Lukewarm Sponge Bath",h:"Sponge body with lukewarm water to reduce temperature gently. Never use ice."},{e:"🍋",n:"Ginger & Lemon Tea",h:"Boil fresh ginger for 10 minutes, add lemon juice and honey. Drink hot 3× daily."},{e:"💧",n:"Hydration",h:"Drink at least 2 litres of water, juice, or soup daily."},{e:"😴",n:"Rest in Cool Room",h:"Lie down in a well-ventilated room with a light blanket."}], warnings:["⚠️ Fever above 39.5°C — go to clinic immediately","⚠️ Any fever in children under 3 months — emergency","Fever with stiff neck or rash — emergency"] },
+  "fever":                null, // alias → flu
+  "nausea":               { cond:"Nausea & Vomiting", safe:true, emoji:"🤢", explanation:"Usually caused by viral gastroenteritis, food poisoning, or motion sickness. Main concern is dehydration.", remedies:[{e:"🫚",n:"Fresh Ginger",h:"Chew a small piece of fresh ginger or sip ginger tea — one of the most effective natural anti-nausea remedies."},{e:"💧",n:"ORS Solution",h:"Mix 1 litre water + 6 tsp sugar + ½ tsp salt. Sip slowly every few minutes."},{e:"🌿",n:"Peppermint Tea",h:"Steep peppermint leaves in hot water for 5 minutes. Sip slowly."},{e:"🍌",n:"BRAT Diet",h:"Once vomiting stops, eat only Bananas, Rice, Applesauce, Toast."}], warnings:["⚠️ Blood in vomit — emergency","Vomiting in children under 1 year — see a doctor","Unable to keep fluids down for 24 hours — dehydration risk"] },
+  "cough":                { cond:"Cough", safe:true, emoji:"🫁", explanation:"The body's way of clearing airways. Most coughs resolve within 2–3 weeks.", remedies:[{e:"🍯",n:"Honey & Black Pepper",h:"Mix 1 tsp honey with a pinch of black pepper. Take 3 times daily."},{e:"🌿",n:"Thyme Tea",h:"Steep 2 tsp dried thyme in boiling water for 10 minutes. Add honey. Drink 3× daily."},{e:"💨",n:"Steam with Eucalyptus",h:"Inhale steam from hot water with a few drops of eucalyptus oil."},{e:"🧂",n:"Salt Water Gargle",h:"Dissolve ½ tsp salt in warm water. Gargle for 30 seconds, 3–4× daily."}], warnings:["Cough with blood — see a doctor immediately","Cough lasting 3+ weeks — investigate for TB","Difficulty breathing — go to emergency"] },
+  "headache":             { cond:"Headache / Migraine", safe:true, emoji:"🤕", explanation:"Usually caused by tension, dehydration, sinus congestion, or eyestrain.", remedies:[{e:"🧊",n:"Cold/Warm Compress",h:"Tension: warm cloth on neck. Migraine: cold cloth on forehead."},{e:"🌿",n:"Peppermint Oil",h:"Apply diluted peppermint oil to temples. Massage in circular motions."},{e:"💧",n:"Hydration",h:"Drink 2 large glasses of water immediately — dehydration is the #1 cause."},{e:"😴",n:"Rest in Dark Room",h:"Lie down in a quiet, dark room and breathe deeply for 20 minutes."}], warnings:["⚠️ Sudden severe 'thunderclap' headache — emergency, possible stroke","Headache with fever and stiff neck — meningitis risk","Headache after head injury — see a doctor"] },
+  "sore throat":          { cond:"Sore Throat", safe:true, emoji:"😮‍💨", explanation:"Usually viral, resolves within a week. Bacterial strep throat needs antibiotics.", remedies:[{e:"🧂",n:"Salt Water Gargle",h:"Mix 1 tsp salt in warm water. Gargle for 30 seconds every 2–3 hours."},{e:"🍯",n:"Honey & Warm Water",h:"Mix 2 tsp honey in warm water with lemon. Sip slowly 4–5× daily."},{e:"🥛",n:"Turmeric Milk",h:"Add ½ tsp turmeric to warm milk. Drink before bed — anti-inflammatory."},{e:"🌿",n:"Clove Tea",h:"Boil 3–4 cloves in water for 5 minutes. Strain and sip slowly."}], warnings:["Severe swelling making breathing hard — emergency","White patches on tonsils with high fever — strep, needs antibiotics","Lasting more than 7 days — clinic visit"] },
+  "high blood pressure":  { cond:"High Blood Pressure", safe:false, emoji:"🫀", explanation:"Hypertension is serious if untreated. Natural remedies help but do not replace prescribed medication.", remedies:[{e:"🧂",n:"Reduce Salt",h:"Limit to under 5g/day. Avoid adding extra salt to food."},{e:"🌺",n:"Hibiscus Tea",h:"Brew dried hibiscus flowers for 15 minutes. Drink 1–2 cups daily."},{e:"🧄",n:"Garlic",h:"Eat 1–2 raw garlic cloves daily — proven blood pressure lowering effects."},{e:"😮‍💨",n:"Deep Breathing",h:"10 minutes twice daily: breathe in 4 counts, hold 4, out 6."},{e:"🚶",n:"Daily Walk",h:"30 minutes of brisk walking daily is highly effective."}], warnings:["⚠️ BP above 180/120 — hypertensive crisis, emergency immediately","Severe headache + blurred vision — stroke risk","Never stop prescribed medication without doctor advice"] },
+  "diarrhoea":            { cond:"Diarrhoea", safe:true, emoji:"🩸", explanation:"Usually infection or food poisoning. Biggest danger is dehydration.", remedies:[{e:"💧",n:"ORS Solution",h:"1 litre water + 6 tsp sugar + ½ tsp salt. Drink all day."},{e:"🍌",n:"Banana",h:"Rich in potassium lost during diarrhoea. Pectin helps firm stools."},{e:"🍚",n:"Rice Water",h:"Boil white rice, strain and drink the water — binds loose stools."},{e:"🥛",n:"Yoghurt / Amasi",h:"Live cultures restore good gut bacteria."},{e:"🍵",n:"Black Tea",h:"Strong plain black tea — tannins reduce intestinal inflammation."}], warnings:["⚠️ Blood in stool — urgent","Signs of dehydration — emergency","Infants under 6 months — same day doctor","Lasting more than 5 days — clinic visit"] },
+  "stomach pain":         { cond:"Stomach Pain / Cramps", safe:true, emoji:"💊", explanation:"Usually indigestion, gas, constipation, or stress. Most resolve with simple home treatment.", remedies:[{e:"🫙",n:"Warm Water Bottle",h:"Place on abdomen for 15–20 minutes to relax cramps."},{e:"🌿",n:"Peppermint Tea",h:"Peppermint relaxes stomach muscles. Sip slowly."},{e:"🌱",n:"Fennel Seeds",h:"Chew ½ tsp or steep in hot water — excellent for gas and bloating."},{e:"🫚",n:"Ginger Tea",h:"Reduces inflammation and soothes digestive issues."}], warnings:["⚠️ Severe pain preventing standing — emergency","Lower right abdomen pain with fever — appendicitis","Vomiting blood — emergency"] },
+  "insomnia":             { cond:"Insomnia / Sleep Problems", safe:true, emoji:"😴", explanation:"Caused by stress, anxiety, poor habits, or screen time.", remedies:[{e:"🌼",n:"Chamomile Tea",h:"Drink 30–60 minutes before bed — natural sedative."},{e:"🥛",n:"Warm Milk with Honey",h:"Drink at bedtime. Tryptophan in milk promotes sleep."},{e:"🌙",n:"Sleep Routine",h:"Same bedtime every night. No screens 1 hour before bed. Keep room dark."},{e:"💜",n:"Lavender",h:"A few drops on your pillow reduces anxiety and promotes sleep."}], warnings:["Insomnia lasting 4+ weeks — professional evaluation","If anxiety/depression-related — seek mental health support","Avoid sleeping pills without prescription"] },
+  "toothache":            { cond:"Toothache", safe:true, emoji:"🦷", explanation:"Usually tooth decay or infection. Home remedies are temporary — the cause needs dental treatment.", remedies:[{e:"🌿",n:"Clove Oil",h:"Apply to affected tooth with a cotton ball — eugenol is a natural anaesthetic."},{e:"🧂",n:"Salt Water Rinse",h:"Rinse for 1 minute every few hours. Reduces inflammation and kills bacteria."},{e:"🧄",n:"Garlic Paste",h:"Crush garlic with salt, apply to tooth. Kills oral bacteria."},{e:"🧊",n:"Cold Compress",h:"Ice pack on cheek for 15–20 minutes to numb pain and reduce swelling."}], warnings:["Tooth pain + fever + facial swelling — dental abscess, see dentist urgently","Tooth knocked out — keep in milk, dentist within 1 hour","All toothaches need eventual dental care"] },
+  "skin rash":            { cond:"Skin Rash / Itching", safe:true, emoji:"🔴", explanation:"Caused by allergies, irritants, insect bites, or infections. Most mild rashes respond well to topical treatment.", remedies:[{e:"🌵",n:"Aloe Vera Gel",h:"Apply fresh gel to rash. Leave 30 minutes then rinse. 2–3× daily."},{e:"🌾",n:"Oatmeal Bath",h:"1 cup ground oats in lukewarm bath water. Soak 15–20 minutes."},{e:"🧊",n:"Cold Compress",h:"Damp cold cloth for 15 minutes reduces itching and swelling."},{e:"🥥",n:"Coconut Oil",h:"Apply virgin coconut oil — antibacterial and anti-inflammatory."}], warnings:["⚠️ Rash + breathing difficulty — anaphylaxis, emergency","Widespread rash + fever + blisters — urgent care","Not improving after 7 days — clinic assessment"] },
+  "constipation":         { cond:"Constipation", safe:true, emoji:"🫃", explanation:"Low fibre, dehydration, or lack of exercise. Resolves with diet and lifestyle changes.", remedies:[{e:"🍋",n:"Warm Lemon Water",h:"Large glass of warm water with lemon first thing in the morning."},{e:"🥦",n:"Fibre-rich Foods",h:"Vegetables, prunes, pawpaw, legumes, whole grains daily."},{e:"🫐",n:"Prune Juice",h:"Half a cup in the morning — natural, effective laxative."},{e:"🚶",n:"Exercise",h:"30-minute walk stimulates the bowels significantly."}], warnings:["Severe abdominal pain — see a doctor","Blood in stool — urgent","No bowel movement for 7+ days — seek help"] },
+  "acid reflux":          { cond:"Acid Reflux / Heartburn", safe:true, emoji:"😮", explanation:"Stomach acid flows back into the oesophagus. Causes burning in the chest and throat.", remedies:[{e:"🥛",n:"Cold Milk",h:"A glass of cold milk neutralises stomach acid quickly."},{e:"🌿",n:"Aloe Vera Juice",h:"½ cup before meals soothes the oesophagus."},{e:"🫚",n:"Ginger Tea",h:"Reduces inflammation and calms digestive acid."},{e:"🧂",n:"Baking Soda in Water",h:"½ tsp in a glass of water neutralises acid. Use sparingly."}], warnings:["Heartburn 2+ times/week — medical evaluation needed","Difficulty swallowing — see a doctor","Chest pain — if unsure whether heartburn or cardiac, seek emergency"] },
+  "malaria":              { cond:"Malaria Symptoms", safe:false, emoji:"🌡️", explanation:"Serious parasite transmitted by mosquitoes. Home remedies ease symptoms only — antimalaria drugs are REQUIRED.", remedies:[{e:"🌿",n:"Neem Leaf Tea",h:"Boil neem leaves for 10 minutes. Drink 3× daily — traditional antimalarial."},{e:"💧",n:"Hydration",h:"At least 3 litres of fluid daily — malaria fever causes severe dehydration."},{e:"🍋",n:"Ginger & Lemon Tea",h:"Helps manage fever and chills."},{e:"😴",n:"Complete Bed Rest",h:"Body needs all energy to fight the parasite."}], warnings:["⚠️ MALARIA IS LIFE-THREATENING — Go to clinic immediately for a blood test","Home remedies do NOT kill the parasite — antimalaria drugs required","Confusion or seizures with malaria — emergency"] },
+  "dehydration":          { cond:"Dehydration", safe:true, emoji:"💧", explanation:"Body loses more fluid than it takes in. Common after diarrhoea, vomiting, or excessive sweating.", remedies:[{e:"💧",n:"ORS Solution",h:"1 litre water + 6 tsp sugar + ½ tsp salt. Sip constantly — gold standard."},{e:"🥥",n:"Coconut Water",h:"Naturally replenishes electrolytes lost through sweat."},{e:"🍌",n:"Banana",h:"Restores potassium lost during dehydration."},{e:"🍵",n:"Warm Broth",h:"Restores sodium and fluid levels."}], warnings:["⚠️ No urination for 8+ hours — severe, seek medical care","Confusion or dizziness — emergency","Infants — see doctor immediately"] },
+  "muscle pain":          { cond:"Muscle Pain / Body Aches", safe:true, emoji:"🦵", explanation:"Usually overexertion, tension, or illness. Resolves within 3–5 days with rest.", remedies:[{e:"🛁",n:"Epsom Salt Bath",h:"2 cups Epsom salt in warm bath. Soak 20 minutes — relaxes muscle tension."},{e:"🔥",n:"Heat Therapy",h:"Warm compress or hot water bottle for 15–20 minutes increases blood flow."},{e:"🧊",n:"Ice Pack (first 24h)",h:"Apply ice for 15 minutes to reduce swelling in the first 24 hours after strain."},{e:"🫚",n:"Ginger & Turmeric Tea",h:"Boil together and drink twice daily — powerful anti-inflammatories."}], warnings:["Swelling or bruising — possible fracture, see a doctor","Chest muscle pain — could be cardiac, emergency","Muscle pain + fever for 3+ days — clinic visit"] },
+  "eye infection":        { cond:"Eye Infection (Conjunctivitis)", safe:true, emoji:"👁️", explanation:"Pink eye — caused by virus, bacteria, or allergy. Highly contagious.", remedies:[{e:"🧂",n:"Saline Eye Rinse",h:"½ tsp salt in 1 cup cooled boiled water. Rinse each eye 2–3× daily."},{e:"🍵",n:"Warm Green Tea Bags",h:"Cool steeped tea bags on closed eyelids for 10 minutes — reduces inflammation."},{e:"🤲",n:"Strict Hand Hygiene",h:"Wash hands before and after touching eyes. Do not share towels."},{e:"🧹",n:"Clean Pillowcases Daily",h:"Change every day while infected to prevent re-infection."}], warnings:["Eye pain + vision changes — see a doctor urgently","Not improving after 3 days — may need antibiotic drops","Newborns with eye discharge — urgent care"] }
+};
+// Alias
+REMEDIES["flu / fever"] = REMEDIES["flu"];
+REMEDIES["fever"] = REMEDIES["flu"];
+REMEDIES["nausea / vomiting"] = REMEDIES["nausea"];
+REMEDIES["stomach ache"] = REMEDIES["stomach pain"];
+REMEDIES["blood pressure"] = REMEDIES["high blood pressure"];
+REMEDIES["hypertension"] = REMEDIES["high blood pressure"];
+REMEDIES["diarrhea"] = REMEDIES["diarrhoea"];
+REMEDIES["eye"] = REMEDIES["eye infection"];
+REMEDIES["muscle"] = REMEDIES["muscle pain"];
+REMEDIES["rash"] = REMEDIES["skin rash"];
+REMEDIES["itching"] = REMEDIES["skin rash"];
+
+var REMEDY_COLORS = ["#16A34A","#0D9488","#2563EB","#7C3AED","#D97706","#DC2626"];
+
+function selectCondition(name) {
+    document.querySelectorAll('.condition-chip').forEach(function(c) {
+        c.classList.remove('bg-green-600','text-white','border-green-700');
+        c.classList.add('bg-white','border-gray-200');
+    });
+    event.target.closest('button').classList.add('bg-green-600','text-white','border-green-700');
+    event.target.closest('button').classList.remove('bg-white','border-gray-200');
+    document.getElementById('remedySearchInput').value = name;
+    showRemedy(name);
+}
+
+function searchRemedy(e) {
+    e.preventDefault();
+    var q = document.getElementById('remedySearchInput').value.trim();
+    if (!q) return;
+    showRemedy(q);
+}
+
+function showRemedy(query) {
+    var lower = query.toLowerCase();
+    var data = null;
+    // exact match
+    if (REMEDIES[lower] !== undefined) { data = REMEDIES[lower]; }
+    // partial match
+    if (!data) {
+        for (var key in REMEDIES) {
+            if (REMEDIES[key] && lower.indexOf(key) !== -1) { data = REMEDIES[key]; break; }
+        }
+    }
+    if (!data) {
+        for (var key in REMEDIES) {
+            if (REMEDIES[key] && key.indexOf(lower) !== -1) { data = REMEDIES[key]; break; }
+        }
+    }
+    if (!data) {
+        data = { cond: query, safe: true, emoji: "🌿", explanation: "Here are some general wellness tips. For an accurate diagnosis please consult a healthcare professional.", remedies: [{e:"😴",n:"Rest",h:"Get at least 8 hours of sleep."},{e:"💧",n:"Hydration",h:"Drink 8+ glasses of clean water daily."},{e:"🍋",n:"Warm Lemon & Honey",h:"Mix juice of half a lemon with 1 tsp honey in warm water. Drink twice daily."},{e:"🫚",n:"Ginger Tea",h:"Boil fresh ginger slices for 10 minutes. Add honey. Drink 2–3× daily."}], warnings: ["If symptoms last more than 3 days, visit your nearest clinic","Seek immediate help if breathing becomes difficult","Children and elderly should see a doctor sooner"] };
+    }
+
+    var html = '';
+    // Condition header
+    var headerBg  = data.safe ? '#DCFCE7' : '#FEF3C7';
+    var headerBrd = data.safe ? '#16A34A' : '#F59E0B';
+    var badgeColor = data.safe ? '#16A34A' : '#D97706';
+    var badgeText  = data.safe ? 'Can be managed at home' : 'Needs medical attention';
+    html += '<div class="rounded-2xl p-5 mb-4 border-2" style="background:'+headerBg+';border-color:'+headerBrd+'">';
+    html += '<div class="flex items-start gap-3">';
+    html += '<div style="font-size:2.5rem">'+(data.safe?'✅':'⚠️')+'</div>';
+    html += '<div><h3 class="text-xl font-bold text-gray-900 mb-0.5">'+data.cond+'</h3>';
+    html += '<p class="text-sm font-semibold mb-2" style="color:'+badgeColor+'">'+badgeText+'</p>';
+    html += '<p class="text-sm leading-relaxed text-gray-700">'+data.explanation+'</p></div></div></div>';
+
+    // Remedies
+    html += '<div class="bg-white rounded-2xl p-5 border border-gray-200 mb-4" style="box-shadow:0 4px 16px rgba(0,0,0,0.05)">';
+    html += '<p class="font-bold text-gray-900 mb-4">🌿 Home Remedies</p>';
+    data.remedies.forEach(function(r, i) {
+        var col = REMEDY_COLORS[i % REMEDY_COLORS.length];
+        html += '<div class="flex gap-3 mb-4 p-3 rounded-xl border-l-4" style="border-left-color:'+col+';background:#FAFAFA">';
+        html += '<div class="flex-shrink-0 w-11 h-11 rounded-lg flex items-center justify-center text-xl" style="background:'+col+'22">'+r.e+'</div>';
+        html += '<div><div class="flex items-center gap-2 mb-1"><div class="w-5 h-5 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style="background:'+col+'">'+(i+1)+'</div>';
+        html += '<span class="font-semibold text-sm text-gray-900">'+r.n+'</span></div>';
+        html += '<p class="text-sm text-gray-600 leading-relaxed">'+r.h+'</p></div></div>';
+    });
+    html += '</div>';
+
+    // Warnings
+    html += '<div class="rounded-2xl p-5 border border-red-200 mb-4" style="background:#FEF2F2">';
+    html += '<p class="font-bold text-red-800 mb-3">⚠️ When to See a Doctor</p>';
+    data.warnings.forEach(function(w) {
+        html += '<div class="flex gap-2 text-sm text-red-900 mb-2"><span>→</span><span>'+w+'</span></div>';
+    });
+    html += '</div>';
+
+    // Disclaimer
+    html += '<div class="rounded-xl p-4" style="background:#F3F4F6">';
+    html += '<p class="text-xs text-gray-500 italic">ℹ️ These are traditional remedies for informational purposes only. Always consult a qualified healthcare professional for diagnosis and treatment.</p>';
+    html += '</div>';
+
+    document.getElementById('remedyPlaceholder').classList.add('hidden');
+    var panel = document.getElementById('remedyResult');
+    panel.innerHTML = html;
+    panel.classList.remove('hidden');
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+</script>
+
 <!-- ── PATIENT SELF-SERVICE ───────────────────────────────────────────────── -->
 <div style="background:linear-gradient(135deg,#0F172A,#1E293B)" class="py-20">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -245,6 +431,7 @@
                     <li><a href="/patient/register" class="hover:text-white transition-colors">Patient Portal</a></li>
                     <li><a href="/emergency/create" class="hover:text-white transition-colors">Emergency Services</a></li>
                     <li><a href="/find-clinics" class="hover:text-white transition-colors">Find Clinics</a></li>
+                    <li><a href="/remedies" class="hover:text-white transition-colors">🌿 Natural Remedies</a></li>
                     <li><a href="#staff-login" class="hover:text-white transition-colors">Staff Login</a></li>
                 </ul>
             </div>
