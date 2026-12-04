@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Admin.Clinics;
 
@@ -25,7 +26,7 @@ public class ClinicsIndexModel : PageModel
         var userId = HttpContext.Session.GetString("UserId");
         var userRole = HttpContext.Session.GetString("UserRole");
         
-        if (string.IsNullOrEmpty(userId) || (userRole != "system_admin" && userRole != "clinic_admin"))
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanAccessAdminDashboard(userRole))
         {
             return RedirectToPage("/AccessDenied");
         }
@@ -36,19 +37,12 @@ public class ClinicsIndexModel : PageModel
         var query = _context.Clinics.AsQueryable();
 
         // Clinic admin can only see their assigned clinic
-        if (userRole == "clinic_admin")
+        var user = await _context.Users.FindAsync(Guid.Parse(userId));
+        var clinicScope = AuthorizationHelper.GetClinicScope(userRole, user?.ClinicId);
+
+        if (clinicScope.HasValue)
         {
-            var user = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (user?.ClinicId.HasValue == true)
-            {
-                query = query.Where(c => c.Id == user.ClinicId.Value);
-            }
-            else
-            {
-                // Clinic admin without assigned clinic - show nothing
-                Clinics = new List<Clinic>();
-                return Page();
-            }
+            query = query.Where(c => c.Id == clinicScope.Value);
         }
 
         if (!string.IsNullOrWhiteSpace(search))

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Admin.StockForecast;
 
@@ -23,7 +24,7 @@ public class StockForecastIndexModel : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         var role = HttpContext.Session.GetString("UserRole");
-        if (role != "system_admin" && role != "clinic_admin")
+        if (!AuthorizationHelper.CanViewStockForecast(role))
             return RedirectToPage("/Auth/Login");
 
         Clinics = await _context.Clinics.Where(c => c.IsActive).OrderBy(c => c.Name).ToListAsync();

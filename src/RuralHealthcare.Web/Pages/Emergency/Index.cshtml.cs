@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Emergency;
 
@@ -22,9 +23,9 @@ public class EmergencyIndexModel : PageModel
     {
         var userId = HttpContext.Session.GetString("UserId");
         var userRole = HttpContext.Session.GetString("UserRole");
-        if (string.IsNullOrEmpty(userId))
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanDispatchEmergencies(userRole))
         {
-            return RedirectToPage("/Index");
+            return RedirectToPage("/AccessDenied");
         }
 
         CurrentUserRole = userRole;
@@ -34,18 +35,14 @@ public class EmergencyIndexModel : PageModel
             .Where(e => e.Status != "completed" && e.Status != "cancelled")
             .AsQueryable();
 
-        if (userRole == "clinic_admin")
+        // Clinic scoping
+        var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
+        var clinicScope = AuthorizationHelper.GetClinicScope(userRole, currentUser?.ClinicId);
+
+        if (clinicScope.HasValue)
         {
-            var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (currentUser?.ClinicId != null)
-            {
-                var cid = currentUser.ClinicId.Value;
-                query = query.Where(e => e.PatientId != null && e.Patient!.ClinicId == cid);
-            }
-            else
-            {
-                query = query.Where(e => false);
-            }
+            var cid = clinicScope.Value;
+            query = query.Where(e => e.PatientId != null && e.Patient!.ClinicId == cid);
         }
 
         EmergencyCalls = await query
@@ -60,13 +57,7 @@ public class EmergencyIndexModel : PageModel
         var userId = HttpContext.Session.GetString("UserId");
         var userRole = HttpContext.Session.GetString("UserRole");
 
-        if (string.IsNullOrEmpty(userId))
-        {
-            return RedirectToPage("/Index");
-        }
-
-        // Check permissions: system_admin, clinic_admin, or health_worker can dispatch
-        if (userRole != "system_admin" && userRole != "clinic_admin" && userRole != "health_worker")
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanDispatchEmergencies(userRole))
         {
             TempData["ErrorMessage"] = "You don't have permission to dispatch ambulances.";
             return RedirectToPage();
@@ -80,13 +71,10 @@ public class EmergencyIndexModel : PageModel
             return NotFound();
         }
 
-        if (userRole == "clinic_admin")
+        var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
+        if (emergency.Patient != null && !AuthorizationHelper.CanAccessClinic(userRole, currentUser?.ClinicId, emergency.Patient.ClinicId))
         {
-            var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (currentUser?.ClinicId == null || emergency.Patient?.ClinicId != currentUser.ClinicId)
-            {
-                return RedirectToPage("/AccessDenied");
-            }
+            return RedirectToPage("/AccessDenied");
         }
 
         if (emergency.Status != "pending")
@@ -110,12 +98,12 @@ public class EmergencyIndexModel : PageModel
     public async Task<IActionResult> OnPostMarkArrivedAsync(Guid id)
     {
         var userId = HttpContext.Session.GetString("UserId");
-        if (string.IsNullOrEmpty(userId))
+        var userRole = HttpContext.Session.GetString("UserRole");
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanDispatchEmergencies(userRole))
         {
-            return RedirectToPage("/Index");
+            return RedirectToPage("/AccessDenied");
         }
 
-        var userRole = HttpContext.Session.GetString("UserRole");
         var emergency = await _context.EmergencyCalls
             .Include(e => e.Patient)
             .FirstOrDefaultAsync(e => e.Id == id);
@@ -124,13 +112,10 @@ public class EmergencyIndexModel : PageModel
             return NotFound();
         }
 
-        if (userRole == "clinic_admin")
+        var arrivedUser = await _context.Users.FindAsync(Guid.Parse(userId));
+        if (emergency.Patient != null && !AuthorizationHelper.CanAccessClinic(userRole, arrivedUser?.ClinicId, emergency.Patient.ClinicId))
         {
-            var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (currentUser?.ClinicId == null || emergency.Patient?.ClinicId != currentUser.ClinicId)
-            {
-                return RedirectToPage("/AccessDenied");
-            }
+            return RedirectToPage("/AccessDenied");
         }
 
         emergency.Status = "arrived";
@@ -144,12 +129,12 @@ public class EmergencyIndexModel : PageModel
     public async Task<IActionResult> OnPostCompleteAsync(Guid id)
     {
         var userId = HttpContext.Session.GetString("UserId");
-        if (string.IsNullOrEmpty(userId))
+        var userRole = HttpContext.Session.GetString("UserRole");
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanDispatchEmergencies(userRole))
         {
-            return RedirectToPage("/Index");
+            return RedirectToPage("/AccessDenied");
         }
 
-        var userRole = HttpContext.Session.GetString("UserRole");
         var emergency = await _context.EmergencyCalls
             .Include(e => e.Patient)
             .FirstOrDefaultAsync(e => e.Id == id);
@@ -158,13 +143,10 @@ public class EmergencyIndexModel : PageModel
             return NotFound();
         }
 
-        if (userRole == "clinic_admin")
+        var completingUser = await _context.Users.FindAsync(Guid.Parse(userId));
+        if (emergency.Patient != null && !AuthorizationHelper.CanAccessClinic(userRole, completingUser?.ClinicId, emergency.Patient.ClinicId))
         {
-            var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (currentUser?.ClinicId == null || emergency.Patient?.ClinicId != currentUser.ClinicId)
-            {
-                return RedirectToPage("/AccessDenied");
-            }
+            return RedirectToPage("/AccessDenied");
         }
 
         emergency.Status = "completed";

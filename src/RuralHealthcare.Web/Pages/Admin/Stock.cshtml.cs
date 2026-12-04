@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Admin;
 
@@ -17,7 +18,8 @@ public class StockModel : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         var role = HttpContext.Session.GetString("UserRole");
-        if (role is not ("system_admin" or "clinic_admin")) return RedirectToPage("/AccessDenied");
+        if (!AuthorizationHelper.CanManageStock(role))
+            return RedirectToPage("/AccessDenied");
 
         Clinics = await _context.Clinics.Where(c => c.IsActive).OrderBy(c => c.Name).ToListAsync();
 

@@ -11,105 +11,179 @@ namespace RuralHealthcare.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AlterColumn<string>(
-                name: "Role",
-                table: "Users",
+            // This migration converts every legacy SQLite TEXT/INTEGER/REAL column to
+            // the proper PostgreSQL types.  PostgreSQL requires explicit USING clauses
+            // for every cast that cannot be done implicitly.
+            //
+            // Strategy:
+            //   1. Drop every cross-table FK constraint.
+            //   2. Convert all columns table-by-table.
+            //   3. Restore FK constraints.
+            //   4. Add new columns (FailedLoginAttempts, etc.).
+
+            // ── 1. Drop all FK constraints ────────────────────────────────────────
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""PasswordResetTokens"" DROP CONSTRAINT ""FK_PasswordResetTokens_Users_UserId"";
+                ALTER TABLE ""Appointments"" DROP CONSTRAINT ""FK_Appointments_Clinics_ClinicId"";
+                ALTER TABLE ""Appointments"" DROP CONSTRAINT ""FK_Appointments_Patients_PatientId"";
+                ALTER TABLE ""EmergencyCalls"" DROP CONSTRAINT ""FK_EmergencyCalls_Patients_PatientId"";
+                ALTER TABLE ""Medications"" DROP CONSTRAINT ""FK_Medications_Patients_PatientId"";
+                ALTER TABLE ""MedicationLogs"" DROP CONSTRAINT ""FK_MedicationLogs_Medications_MedicationId"";
+                ALTER TABLE ""Patients"" DROP CONSTRAINT ""FK_Patients_Clinics_ClinicId"";
+            ");
+
+            // ── 2. Convert columns ────────────────────────────────────────────────
+
+            // Clinics (must go first — referenced by others)
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""Clinics""
+                    ALTER COLUMN ""Id""          TYPE uuid    USING ""Id""::uuid,
+                    ALTER COLUMN ""IsActive""    TYPE boolean USING CASE WHEN ""IsActive""    = 1 THEN true ELSE false END,
+                    ALTER COLUMN ""HasAmbulance"" TYPE boolean USING CASE WHEN ""HasAmbulance"" = 1 THEN true ELSE false END,
+                    ALTER COLUMN ""CreatedAt""   TYPE timestamp without time zone USING ""CreatedAt""::timestamp without time zone,
+                    ALTER COLUMN ""Latitude""    TYPE double precision USING ""Latitude""::double precision,
+                    ALTER COLUMN ""Longitude""   TYPE double precision USING ""Longitude""::double precision;
+            ");
+
+            migrationBuilder.AddColumn<string>(
+                name: "Services",
+                table: "Clinics",
                 type: "text",
                 nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
+                defaultValue: "");
 
-            migrationBuilder.AlterColumn<bool>(
-                name: "RequirePasswordChange",
-                table: "Users",
+            // Users
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""Users""
+                    ALTER COLUMN ""Id""                     TYPE uuid    USING ""Id""::uuid,
+                    ALTER COLUMN ""ClinicId""               TYPE uuid    USING CASE WHEN ""ClinicId"" IS NULL THEN NULL ELSE ""ClinicId""::uuid END,
+                    ALTER COLUMN ""IsActive""               TYPE boolean USING CASE WHEN ""IsActive""               = 1 THEN true ELSE false END,
+                    ALTER COLUMN ""RequirePasswordChange""  TYPE boolean USING CASE WHEN ""RequirePasswordChange""  = 1 THEN true ELSE false END,
+                    ALTER COLUMN ""CreatedAt""              TYPE timestamp without time zone USING ""CreatedAt""::timestamp without time zone,
+                    ALTER COLUMN ""LastLoginAt""            TYPE timestamp without time zone USING CASE WHEN ""LastLoginAt"" IS NULL THEN NULL ELSE ""LastLoginAt""::timestamp without time zone END;
+            ");
+
+            // Patients
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""Patients""
+                    ALTER COLUMN ""Id""        TYPE uuid USING ""Id""::uuid,
+                    ALTER COLUMN ""ClinicId""  TYPE uuid USING CASE WHEN ""ClinicId"" IS NULL THEN NULL ELSE ""ClinicId""::uuid END,
+                    ALTER COLUMN ""CreatedAt"" TYPE timestamp without time zone USING ""CreatedAt""::timestamp without time zone,
+                    ALTER COLUMN ""UpdatedAt"" TYPE timestamp without time zone USING CASE WHEN ""UpdatedAt"" IS NULL THEN NULL ELSE ""UpdatedAt""::timestamp without time zone END,
+                    ALTER COLUMN ""DateOfBirth"" TYPE timestamp without time zone USING ""DateOfBirth""::timestamp without time zone,
+                    ALTER COLUMN ""Latitude""  TYPE double precision USING CASE WHEN ""Latitude""  IS NULL THEN NULL ELSE ""Latitude""::double precision END,
+                    ALTER COLUMN ""Longitude"" TYPE double precision USING CASE WHEN ""Longitude"" IS NULL THEN NULL ELSE ""Longitude""::double precision END;
+            ");
+
+            // Appointments
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""Appointments""
+                    ALTER COLUMN ""Reminder1DaySent"" DROP DEFAULT,
+                    ALTER COLUMN ""Reminder3DaysSent"" DROP DEFAULT,
+                    ALTER COLUMN ""ReminderSameDaySent"" DROP DEFAULT;
+
+                ALTER TABLE ""Appointments""
+                    ALTER COLUMN ""Id""                  TYPE uuid USING ""Id""::uuid,
+                    ALTER COLUMN ""PatientId""           TYPE uuid USING ""PatientId""::uuid,
+                    ALTER COLUMN ""ClinicId""            TYPE uuid USING CASE WHEN ""ClinicId"" IS NULL THEN NULL ELSE ""ClinicId""::uuid END,
+                    ALTER COLUMN ""ScheduledDateTime""   TYPE timestamp without time zone USING ""ScheduledDateTime""::timestamp without time zone,
+                    ALTER COLUMN ""CreatedAt""           TYPE timestamp without time zone USING ""CreatedAt""::timestamp without time zone,
+                    ALTER COLUMN ""CompletedAt""         TYPE timestamp without time zone USING CASE WHEN ""CompletedAt"" IS NULL THEN NULL ELSE ""CompletedAt""::timestamp without time zone END,
+                    ALTER COLUMN ""Reminder1DaySent""    TYPE boolean USING CASE WHEN ""Reminder1DaySent""    = 1 THEN true ELSE false END,
+                    ALTER COLUMN ""Reminder3DaysSent""   TYPE boolean USING CASE WHEN ""Reminder3DaysSent""   = 1 THEN true ELSE false END,
+                    ALTER COLUMN ""ReminderSameDaySent"" TYPE boolean USING CASE WHEN ""ReminderSameDaySent"" = 1 THEN true ELSE false END;
+
+                ALTER TABLE ""Appointments""
+                    ALTER COLUMN ""Reminder1DaySent"" SET DEFAULT false,
+                    ALTER COLUMN ""Reminder3DaysSent"" SET DEFAULT false,
+                    ALTER COLUMN ""ReminderSameDaySent"" SET DEFAULT false;
+            ");
+
+            // EmergencyCalls
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""EmergencyCalls""
+                    ALTER COLUMN ""Id""                  TYPE uuid USING ""Id""::uuid,
+                    ALTER COLUMN ""PatientId""           TYPE uuid USING CASE WHEN ""PatientId""           IS NULL THEN NULL ELSE ""PatientId""::uuid END,
+                    ALTER COLUMN ""AssignedAmbulanceId"" TYPE uuid USING CASE WHEN ""AssignedAmbulanceId"" IS NULL THEN NULL ELSE ""AssignedAmbulanceId""::uuid END,
+                    ALTER COLUMN ""Latitude""            TYPE double precision USING CASE WHEN ""Latitude""  IS NULL THEN NULL ELSE ""Latitude""::double precision END,
+                    ALTER COLUMN ""Longitude""           TYPE double precision USING CASE WHEN ""Longitude"" IS NULL THEN NULL ELSE ""Longitude""::double precision END,
+                    ALTER COLUMN ""CallTime""            TYPE timestamp without time zone USING ""CallTime""::timestamp without time zone,
+                    ALTER COLUMN ""DispatchedAt""        TYPE timestamp without time zone USING CASE WHEN ""DispatchedAt"" IS NULL THEN NULL ELSE ""DispatchedAt""::timestamp without time zone END,
+                    ALTER COLUMN ""ArrivedAt""           TYPE timestamp without time zone USING CASE WHEN ""ArrivedAt""   IS NULL THEN NULL ELSE ""ArrivedAt""::timestamp without time zone END,
+                    ALTER COLUMN ""CompletedAt""         TYPE timestamp without time zone USING CASE WHEN ""CompletedAt"" IS NULL THEN NULL ELSE ""CompletedAt""::timestamp without time zone END;
+            ");
+
+            migrationBuilder.AddColumn<bool>(
+                name: "IsAnonymous",
+                table: "EmergencyCalls",
                 type: "boolean",
                 nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
+                defaultValue: false);
 
-            migrationBuilder.AlterColumn<string>(
-                name: "PhoneNumber",
-                table: "Users",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PasswordHash",
-                table: "Users",
+            migrationBuilder.AddColumn<string>(
+                name: "Priority",
+                table: "EmergencyCalls",
                 type: "text",
                 nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
+                defaultValue: "");
 
-            migrationBuilder.AlterColumn<string>(
-                name: "LastName",
-                table: "Users",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
+            // Medications
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""Medications""
+                    ALTER COLUMN ""Id""        TYPE uuid USING ""Id""::uuid,
+                    ALTER COLUMN ""PatientId"" TYPE uuid USING ""PatientId""::uuid,
+                    ALTER COLUMN ""IsActive""  TYPE boolean USING CASE WHEN ""IsActive"" = 1 THEN true ELSE false END,
+                    ALTER COLUMN ""CreatedAt"" TYPE timestamp without time zone USING ""CreatedAt""::timestamp without time zone,
+                    ALTER COLUMN ""StartDate"" TYPE timestamp without time zone USING ""StartDate""::timestamp without time zone,
+                    ALTER COLUMN ""EndDate""   TYPE timestamp without time zone USING CASE WHEN ""EndDate"" IS NULL THEN NULL ELSE ""EndDate""::timestamp without time zone END;
+            ");
 
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "LastLoginAt",
-                table: "Users",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
+            // MedicationLogs
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""MedicationLogs""
+                    ALTER COLUMN ""Id""                TYPE uuid USING ""Id""::uuid,
+                    ALTER COLUMN ""MedicationId""      TYPE uuid USING ""MedicationId""::uuid,
+                    ALTER COLUMN ""RecordedByUserId""  TYPE uuid USING CASE WHEN ""RecordedByUserId"" IS NULL THEN NULL ELSE ""RecordedByUserId""::uuid END,
+                    ALTER COLUMN ""WasTaken""          TYPE boolean USING CASE WHEN ""WasTaken"" = 1 THEN true ELSE false END,
+                    ALTER COLUMN ""ScheduledTime""     TYPE timestamp without time zone USING ""ScheduledTime""::timestamp without time zone,
+                    ALTER COLUMN ""TakenTime""         TYPE timestamp without time zone USING CASE WHEN ""TakenTime"" IS NULL THEN NULL ELSE ""TakenTime""::timestamp without time zone END;
+            ");
 
-            migrationBuilder.AlterColumn<bool>(
-                name: "IsActive",
-                table: "Users",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
+            // PasswordResetTokens
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""PasswordResetTokens""
+                    ALTER COLUMN ""Id""        TYPE uuid USING ""Id""::uuid,
+                    ALTER COLUMN ""UserId""    TYPE uuid USING ""UserId""::uuid,
+                    ALTER COLUMN ""CreatedAt"" TYPE timestamp without time zone USING ""CreatedAt""::timestamp without time zone,
+                    ALTER COLUMN ""ExpiresAt"" TYPE timestamp without time zone USING ""ExpiresAt""::timestamp without time zone,
+                    ALTER COLUMN ""UsedAt""    TYPE timestamp without time zone USING CASE WHEN ""UsedAt"" IS NULL THEN NULL ELSE ""UsedAt""::timestamp without time zone END;
+            ");
 
-            migrationBuilder.AlterColumn<string>(
-                name: "FirstName",
-                table: "Users",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
+            // ── 3. Restore FK constraints ─────────────────────────────────────────
+            migrationBuilder.Sql(@"
+                ALTER TABLE ""PasswordResetTokens"" ADD CONSTRAINT ""FK_PasswordResetTokens_Users_UserId""
+                    FOREIGN KEY (""UserId"") REFERENCES ""Users"" (""Id"") ON DELETE CASCADE;
 
-            migrationBuilder.AlterColumn<string>(
-                name: "Email",
-                table: "Users",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
+                ALTER TABLE ""Appointments"" ADD CONSTRAINT ""FK_Appointments_Patients_PatientId""
+                    FOREIGN KEY (""PatientId"") REFERENCES ""Patients"" (""Id"") ON DELETE CASCADE;
 
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CreatedAt",
-                table: "Users",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
+                ALTER TABLE ""Appointments"" ADD CONSTRAINT ""FK_Appointments_Clinics_ClinicId""
+                    FOREIGN KEY (""ClinicId"") REFERENCES ""Clinics"" (""Id"");
 
-            migrationBuilder.AlterColumn<Guid>(
-                name: "ClinicId",
-                table: "Users",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
+                ALTER TABLE ""EmergencyCalls"" ADD CONSTRAINT ""FK_EmergencyCalls_Patients_PatientId""
+                    FOREIGN KEY (""PatientId"") REFERENCES ""Patients"" (""Id"");
 
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "Users",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
+                ALTER TABLE ""Medications"" ADD CONSTRAINT ""FK_Medications_Patients_PatientId""
+                    FOREIGN KEY (""PatientId"") REFERENCES ""Patients"" (""Id"") ON DELETE CASCADE;
 
+                ALTER TABLE ""MedicationLogs"" ADD CONSTRAINT ""FK_MedicationLogs_Medications_MedicationId""
+                    FOREIGN KEY (""MedicationId"") REFERENCES ""Medications"" (""Id"") ON DELETE CASCADE;
+
+                ALTER TABLE ""Patients"" ADD CONSTRAINT ""FK_Patients_Clinics_ClinicId""
+                    FOREIGN KEY (""ClinicId"") REFERENCES ""Clinics"" (""Id"");
+            ");
+
+            // ── 4. Add new columns ────────────────────────────────────────────────
             migrationBuilder.AddColumn<int>(
                 name: "FailedLoginAttempts",
                 table: "Users",
@@ -134,1500 +208,18 @@ namespace RuralHealthcare.Infrastructure.Migrations
                 table: "Users",
                 type: "text",
                 nullable: true);
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "UpdatedAt",
-                table: "Patients",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PreferredLanguage",
-                table: "Patients",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PhoneNumber",
-                table: "Patients",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<double>(
-                name: "Longitude",
-                table: "Patients",
-                type: "double precision",
-                nullable: true,
-                oldClrType: typeof(float),
-                oldType: "REAL",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<double>(
-                name: "Latitude",
-                table: "Patients",
-                type: "double precision",
-                nullable: true,
-                oldClrType: typeof(float),
-                oldType: "REAL",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "LastName",
-                table: "Patients",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "IdNumber",
-                table: "Patients",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "HomeAddress",
-                table: "Patients",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "FirstName",
-                table: "Patients",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "EmergencyContactPhone",
-                table: "Patients",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "EmergencyContactName",
-                table: "Patients",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "DateOfBirth",
-                table: "Patients",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CreatedAt",
-                table: "Patients",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "ClinicId",
-                table: "Patients",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "BloodType",
-                table: "Patients",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "AlternativePhoneNumber",
-                table: "Patients",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "Patients",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "UserId",
-                table: "PasswordResetTokens",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "UsedAt",
-                table: "PasswordResetTokens",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Token",
-                table: "PasswordResetTokens",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "ExpiresAt",
-                table: "PasswordResetTokens",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CreatedAt",
-                table: "PasswordResetTokens",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "PasswordResetTokens",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "StartDate",
-                table: "Medications",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "PatientId",
-                table: "Medications",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Name",
-                table: "Medications",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<bool>(
-                name: "IsActive",
-                table: "Medications",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Instructions",
-                table: "Medications",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Frequency",
-                table: "Medications",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "EndDate",
-                table: "Medications",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Dosage",
-                table: "Medications",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CreatedAt",
-                table: "Medications",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "Medications",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<bool>(
-                name: "WasTaken",
-                table: "MedicationLogs",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "TakenTime",
-                table: "MedicationLogs",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "ScheduledTime",
-                table: "MedicationLogs",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "RecordedByUserId",
-                table: "MedicationLogs",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Notes",
-                table: "MedicationLogs",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "MedicationId",
-                table: "MedicationLogs",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "MedicationLogs",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Status",
-                table: "EmergencyCalls",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "PatientId",
-                table: "EmergencyCalls",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<double>(
-                name: "Longitude",
-                table: "EmergencyCalls",
-                type: "double precision",
-                nullable: true,
-                oldClrType: typeof(float),
-                oldType: "REAL",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "LocationDescription",
-                table: "EmergencyCalls",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<double>(
-                name: "Latitude",
-                table: "EmergencyCalls",
-                type: "double precision",
-                nullable: true,
-                oldClrType: typeof(float),
-                oldType: "REAL",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "EmergencyType",
-                table: "EmergencyCalls",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "DispatchedAt",
-                table: "EmergencyCalls",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Description",
-                table: "EmergencyCalls",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CompletedAt",
-                table: "EmergencyCalls",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CallerPhone",
-                table: "EmergencyCalls",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CallerName",
-                table: "EmergencyCalls",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CallerIdNumber",
-                table: "EmergencyCalls",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CallTime",
-                table: "EmergencyCalls",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "AssignedAmbulanceId",
-                table: "EmergencyCalls",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "ArrivedAt",
-                table: "EmergencyCalls",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "EmergencyCalls",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AddColumn<bool>(
-                name: "IsAnonymous",
-                table: "EmergencyCalls",
-                type: "boolean",
-                nullable: false,
-                defaultValue: false);
-
-            migrationBuilder.AddColumn<string>(
-                name: "Priority",
-                table: "EmergencyCalls",
-                type: "text",
-                nullable: false,
-                defaultValue: "");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PhoneNumber",
-                table: "Clinics",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "OperatingHours",
-                table: "Clinics",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Name",
-                table: "Clinics",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "MedicationStock",
-                table: "Clinics",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<double>(
-                name: "Longitude",
-                table: "Clinics",
-                type: "double precision",
-                nullable: false,
-                oldClrType: typeof(float),
-                oldType: "REAL");
-
-            migrationBuilder.AlterColumn<double>(
-                name: "Latitude",
-                table: "Clinics",
-                type: "double precision",
-                nullable: false,
-                oldClrType: typeof(float),
-                oldType: "REAL");
-
-            migrationBuilder.AlterColumn<bool>(
-                name: "IsActive",
-                table: "Clinics",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
-
-            migrationBuilder.AlterColumn<bool>(
-                name: "HasAmbulance",
-                table: "Clinics",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CreatedAt",
-                table: "Clinics",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "AvailableMedications",
-                table: "Clinics",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Address",
-                table: "Clinics",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "Clinics",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AddColumn<string>(
-                name: "Services",
-                table: "Clinics",
-                type: "text",
-                nullable: false,
-                defaultValue: "");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Status",
-                table: "Appointments",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "ScheduledDateTime",
-                table: "Appointments",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<bool>(
-                name: "ReminderSameDaySent",
-                table: "Appointments",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
-
-            migrationBuilder.AlterColumn<bool>(
-                name: "Reminder3DaysSent",
-                table: "Appointments",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
-
-            migrationBuilder.AlterColumn<bool>(
-                name: "Reminder1DaySent",
-                table: "Appointments",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "INTEGER");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "PatientId",
-                table: "Appointments",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Notes",
-                table: "Appointments",
-                type: "text",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CreatedAt",
-                table: "Appointments",
-                type: "timestamp without time zone",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<DateTime>(
-                name: "CompletedAt",
-                table: "Appointments",
-                type: "timestamp without time zone",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "ClinicId",
-                table: "Appointments",
-                type: "uuid",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "TEXT",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "AppointmentType",
-                table: "Appointments",
-                type: "text",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "Id",
-                table: "Appointments",
-                type: "uuid",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "TEXT");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropColumn(
-                name: "FailedLoginAttempts",
-                table: "Users");
-
-            migrationBuilder.DropColumn(
-                name: "LockoutUntil",
-                table: "Users");
-
-            migrationBuilder.DropColumn(
-                name: "RefreshTokenExpiresAt",
-                table: "Users");
-
-            migrationBuilder.DropColumn(
-                name: "RefreshTokenHash",
-                table: "Users");
-
-            migrationBuilder.DropColumn(
-                name: "IsAnonymous",
-                table: "EmergencyCalls");
-
-            migrationBuilder.DropColumn(
-                name: "Priority",
-                table: "EmergencyCalls");
-
-            migrationBuilder.DropColumn(
-                name: "Services",
-                table: "Clinics");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Role",
-                table: "Users",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "RequirePasswordChange",
-                table: "Users",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PhoneNumber",
-                table: "Users",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PasswordHash",
-                table: "Users",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "LastName",
-                table: "Users",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "LastLoginAt",
-                table: "Users",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<int>(
-                name: "IsActive",
-                table: "Users",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "FirstName",
-                table: "Users",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Email",
-                table: "Users",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CreatedAt",
-                table: "Users",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "ClinicId",
-                table: "Users",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(Guid),
-                oldType: "uuid",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Id",
-                table: "Users",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "UpdatedAt",
-                table: "Patients",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PreferredLanguage",
-                table: "Patients",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PhoneNumber",
-                table: "Patients",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<float>(
-                name: "Longitude",
-                table: "Patients",
-                type: "REAL",
-                nullable: true,
-                oldClrType: typeof(double),
-                oldType: "double precision",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<float>(
-                name: "Latitude",
-                table: "Patients",
-                type: "REAL",
-                nullable: true,
-                oldClrType: typeof(double),
-                oldType: "double precision",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "LastName",
-                table: "Patients",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "IdNumber",
-                table: "Patients",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "HomeAddress",
-                table: "Patients",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "FirstName",
-                table: "Patients",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "EmergencyContactPhone",
-                table: "Patients",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "EmergencyContactName",
-                table: "Patients",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "DateOfBirth",
-                table: "Patients",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CreatedAt",
-                table: "Patients",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "ClinicId",
-                table: "Patients",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(Guid),
-                oldType: "uuid",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "BloodType",
-                table: "Patients",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "AlternativePhoneNumber",
-                table: "Patients",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Id",
-                table: "Patients",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "UserId",
-                table: "PasswordResetTokens",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "UsedAt",
-                table: "PasswordResetTokens",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Token",
-                table: "PasswordResetTokens",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "ExpiresAt",
-                table: "PasswordResetTokens",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CreatedAt",
-                table: "PasswordResetTokens",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Id",
-                table: "PasswordResetTokens",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "StartDate",
-                table: "Medications",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PatientId",
-                table: "Medications",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Name",
-                table: "Medications",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "IsActive",
-                table: "Medications",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Instructions",
-                table: "Medications",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Frequency",
-                table: "Medications",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "EndDate",
-                table: "Medications",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Dosage",
-                table: "Medications",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CreatedAt",
-                table: "Medications",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Id",
-                table: "Medications",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "WasTaken",
-                table: "MedicationLogs",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "TakenTime",
-                table: "MedicationLogs",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "ScheduledTime",
-                table: "MedicationLogs",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "RecordedByUserId",
-                table: "MedicationLogs",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(Guid),
-                oldType: "uuid",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Notes",
-                table: "MedicationLogs",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "MedicationId",
-                table: "MedicationLogs",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Id",
-                table: "MedicationLogs",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Status",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PatientId",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(Guid),
-                oldType: "uuid",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<float>(
-                name: "Longitude",
-                table: "EmergencyCalls",
-                type: "REAL",
-                nullable: true,
-                oldClrType: typeof(double),
-                oldType: "double precision",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "LocationDescription",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<float>(
-                name: "Latitude",
-                table: "EmergencyCalls",
-                type: "REAL",
-                nullable: true,
-                oldClrType: typeof(double),
-                oldType: "double precision",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "EmergencyType",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "DispatchedAt",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Description",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CompletedAt",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CallerPhone",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CallerName",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CallerIdNumber",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CallTime",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "AssignedAmbulanceId",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(Guid),
-                oldType: "uuid",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "ArrivedAt",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Id",
-                table: "EmergencyCalls",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PhoneNumber",
-                table: "Clinics",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "OperatingHours",
-                table: "Clinics",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Name",
-                table: "Clinics",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "MedicationStock",
-                table: "Clinics",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<float>(
-                name: "Longitude",
-                table: "Clinics",
-                type: "REAL",
-                nullable: false,
-                oldClrType: typeof(double),
-                oldType: "double precision");
-
-            migrationBuilder.AlterColumn<float>(
-                name: "Latitude",
-                table: "Clinics",
-                type: "REAL",
-                nullable: false,
-                oldClrType: typeof(double),
-                oldType: "double precision");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "IsActive",
-                table: "Clinics",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "HasAmbulance",
-                table: "Clinics",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CreatedAt",
-                table: "Clinics",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "AvailableMedications",
-                table: "Clinics",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Address",
-                table: "Clinics",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Id",
-                table: "Clinics",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Status",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "ScheduledDateTime",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "ReminderSameDaySent",
-                table: "Appointments",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "Reminder3DaysSent",
-                table: "Appointments",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<int>(
-                name: "Reminder1DaySent",
-                table: "Appointments",
-                type: "INTEGER",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "PatientId",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Notes",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "text",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CreatedAt",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "CompletedAt",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(DateTime),
-                oldType: "timestamp without time zone",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "ClinicId",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: true,
-                oldClrType: typeof(Guid),
-                oldType: "uuid",
-                oldNullable: true);
-
-            migrationBuilder.AlterColumn<string>(
-                name: "AppointmentType",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(string),
-                oldType: "text");
-
-            migrationBuilder.AlterColumn<string>(
-                name: "Id",
-                table: "Appointments",
-                type: "TEXT",
-                nullable: false,
-                oldClrType: typeof(Guid),
-                oldType: "uuid");
+            migrationBuilder.DropColumn(name: "FailedLoginAttempts",   table: "Users");
+            migrationBuilder.DropColumn(name: "LockoutUntil",          table: "Users");
+            migrationBuilder.DropColumn(name: "RefreshTokenExpiresAt", table: "Users");
+            migrationBuilder.DropColumn(name: "RefreshTokenHash",      table: "Users");
+            migrationBuilder.DropColumn(name: "IsAnonymous",           table: "EmergencyCalls");
+            migrationBuilder.DropColumn(name: "Priority",              table: "EmergencyCalls");
+            migrationBuilder.DropColumn(name: "Services",              table: "Clinics");
         }
     }
 }

@@ -47,10 +47,10 @@ public class CreateUserModel : PageModel
         // Clinic admin restrictions
         if (currentUserRole == "clinic_admin")
         {
-            // Can only create health_worker or caregiver
+            // Cannot create system_admin or clinic_admin
             if (Input.Role == "system_admin" || Input.Role == "clinic_admin")
             {
-                ModelState.AddModelError("", "Clinic admins can only create Health Workers and Caregivers");
+                ModelState.AddModelError("", "Clinic admins cannot create System Admins or Clinic Admins");
                 await LoadClinicsAsync(currentUserId!, currentUserRole);
                 return Page();
             }

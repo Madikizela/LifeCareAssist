@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Web.Infrastructure;
 using PatientEntity = RuralHealthcare.Core.Entities.Patient;
 
 namespace RuralHealthcare.Web.Pages.Patients;
@@ -31,28 +32,21 @@ public class PatientsIndexModel : PageModel
         var userId = HttpContext.Session.GetString("UserId");
         var userRole = HttpContext.Session.GetString("UserRole");
 
-        if (string.IsNullOrEmpty(userId))
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanManagePatients(userRole))
         {
-            return RedirectToPage("/Index");
+            return RedirectToPage("/AccessDenied");
         }
 
         SearchTerm = search;
         var query = _context.Patients.AsQueryable();
 
-        // If clinic admin, force filter to their clinic
-        if (userRole == "clinic_admin")
+        // Clinic scoping
+        var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
+        var clinicScope = AuthorizationHelper.GetClinicScope(userRole, currentUser?.ClinicId);
+
+        if (clinicScope.HasValue)
         {
-            var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (currentUser?.ClinicId != null)
-            {
-                var cid = currentUser.ClinicId.Value;
-                query = query.Where(p => p.ClinicId == cid);
-            }
-            else
-            {
-                // No clinic assigned: show nothing
-                query = query.Where(p => false);
-            }
+            query = query.Where(p => p.ClinicId == clinicScope.Value);
         }
         else if (ClinicId.HasValue)
         {

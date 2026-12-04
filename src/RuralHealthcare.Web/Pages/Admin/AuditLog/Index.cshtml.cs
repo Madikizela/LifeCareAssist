@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Admin.AuditLog;
 
@@ -29,7 +30,7 @@ public class AuditLogIndexModel : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         var role = HttpContext.Session.GetString("UserRole");
-        if (role != "system_admin" && role != "clinic_admin")
+        if (!AuthorizationHelper.CanViewAuditLogs(role))
             return RedirectToPage("/Auth/Login");
 
         var query = _context.AuditLogs

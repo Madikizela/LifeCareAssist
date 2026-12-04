@@ -293,6 +293,75 @@ public static class DbInitializer
             }
         }
 
+        // Doctor seed users (Soweto clinic)
+        var doctorEmails = new[] { "doctor1@ruralhealthcare.org.za", "doctor2@ruralhealthcare.org.za" };
+        var doctorNames  = new[] { ("Dr. Sipho", "Khumalo"), ("Dr. Fatima", "Essop") };
+        for (int i = 0; i < doctorEmails.Length; i++)
+        {
+            if (!context.Users.Any(u => u.Email == doctorEmails[i]))
+            {
+                context.Users.Add(new User
+                {
+                    Id = Guid.NewGuid(),
+                    Email = doctorEmails[i],
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("Doctor@123"),
+                    FirstName = doctorNames[i].Item1,
+                    LastName  = doctorNames[i].Item2,
+                    Role = "doctor",
+                    PhoneNumber = "+27118880000",
+                    ClinicId = clinic.Id,
+                    IsActive = true,
+                    RequirePasswordChange = false,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        // Nurse seed users (Soweto clinic)
+        var nurseEmails = new[] { "nurse1@ruralhealthcare.org.za", "nurse2@ruralhealthcare.org.za" };
+        var nurseNames  = new[] { ("Nurse Ntombi", "Dube"), ("Nurse Priya", "Naidoo") };
+        for (int i = 0; i < nurseEmails.Length; i++)
+        {
+            if (!context.Users.Any(u => u.Email == nurseEmails[i]))
+            {
+                context.Users.Add(new User
+                {
+                    Id = Guid.NewGuid(),
+                    Email = nurseEmails[i],
+                    PasswordHash = BCrypt.Net.BCrypt.HashPassword("Nurse@123"),
+                    FirstName = nurseNames[i].Item1,
+                    LastName  = nurseNames[i].Item2,
+                    Role = "nurse",
+                    PhoneNumber = "+27118881111",
+                    ClinicId = clinic.Id,
+                    IsActive = true,
+                    RequirePasswordChange = false,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+        }
+
+        // Pharmacist seed user (Soweto clinic)
+        if (!context.Users.Any(u => u.Email == "pharmacist@ruralhealthcare.org.za"))
+        {
+            context.Users.Add(new User
+            {
+                Id = Guid.NewGuid(),
+                Email = "pharmacist@ruralhealthcare.org.za",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("Pharma@123"),
+                FirstName = "Sandile",
+                LastName  = "Pharmacy",
+                Role = "pharmacist",
+                PhoneNumber = "+27118882222",
+                ClinicId = clinic.Id,
+                IsActive = true,
+                RequirePasswordChange = false,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        await context.SaveChangesAsync();
+
         var rng = new Random(42);
         var basePatients = context.Patients.Where(p => p.ClinicId == clinic.Id).ToList();
         var needCount = 10 - basePatients.Count;

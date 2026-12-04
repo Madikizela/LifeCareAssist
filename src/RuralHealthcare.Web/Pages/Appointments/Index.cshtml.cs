@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Appointments;
 
@@ -27,9 +28,9 @@ public class AppointmentsIndexModel : PageModel
     {
         var userId = HttpContext.Session.GetString("UserId");
         var userRole = HttpContext.Session.GetString("UserRole");
-        if (string.IsNullOrEmpty(userId))
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanManageQueue(userRole))
         {
-            return RedirectToPage("/Index");
+            return RedirectToPage("/AccessDenied");
         }
 
         Filter = filter;
@@ -39,18 +40,14 @@ public class AppointmentsIndexModel : PageModel
             .Include(a => a.Clinic)
             .AsQueryable();
 
-        if (userRole == "clinic_admin")
+        // Clinic scoping
+        var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
+        var clinicScope = AuthorizationHelper.GetClinicScope(userRole, currentUser?.ClinicId);
+
+        if (clinicScope.HasValue)
         {
-            var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (currentUser?.ClinicId != null)
-            {
-                var cid = currentUser.ClinicId.Value;
-                query = query.Where(a => a.ClinicId == cid);
-            }
-            else
-            {
-                query = query.Where(a => false);
-            }
+            var cid = clinicScope.Value;
+            query = query.Where(a => a.ClinicId == cid);
         }
 
         if (filter == "upcoming")
@@ -87,16 +84,18 @@ public class AppointmentsIndexModel : PageModel
     {
         var userId = HttpContext.Session.GetString("UserId");
         var userRole = HttpContext.Session.GetString("UserRole");
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanManageQueue(userRole))
+        {
+            return RedirectToPage("/AccessDenied");
+        }
+
         var appointment = await _context.Appointments.FindAsync(id);
         if (appointment != null)
         {
-            if (userRole == "clinic_admin")
+            var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
+            if (!AuthorizationHelper.CanAccessClinic(userRole, currentUser?.ClinicId, appointment.ClinicId))
             {
-                var currentUser = await _context.Users.FindAsync(Guid.Parse(userId!));
-                if (currentUser?.ClinicId == null || appointment.ClinicId != currentUser.ClinicId)
-                {
-                    return RedirectToPage("/AccessDenied");
-                }
+                return RedirectToPage("/AccessDenied");
             }
             appointment.Status = "completed";
             appointment.CompletedAt = DateTime.UtcNow;
@@ -110,16 +109,18 @@ public class AppointmentsIndexModel : PageModel
     {
         var userId = HttpContext.Session.GetString("UserId");
         var userRole = HttpContext.Session.GetString("UserRole");
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanManageQueue(userRole))
+        {
+            return RedirectToPage("/AccessDenied");
+        }
+
         var appointment = await _context.Appointments.FindAsync(id);
         if (appointment != null)
         {
-            if (userRole == "clinic_admin")
+            var currentUser = await _context.Users.FindAsync(Guid.Parse(userId));
+            if (!AuthorizationHelper.CanAccessClinic(userRole, currentUser?.ClinicId, appointment.ClinicId))
             {
-                var currentUser = await _context.Users.FindAsync(Guid.Parse(userId!));
-                if (currentUser?.ClinicId == null || appointment.ClinicId != currentUser.ClinicId)
-                {
-                    return RedirectToPage("/AccessDenied");
-                }
+                return RedirectToPage("/AccessDenied");
             }
             appointment.Status = "missed";
             await _context.SaveChangesAsync();

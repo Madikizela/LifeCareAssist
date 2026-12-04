@@ -16,8 +16,30 @@
     var role        = Context.Session.GetString("UserRole");
     var userName    = Context.Session.GetString("UserName") ?? "";
     var currentPath = Context.Request.Path.Value ?? "";
-    bool isAdmin    = role is "system_admin" or "clinic_admin";
-    bool isWorker   = role is "health_worker";
+
+    // Role helpers — mirrors AuthorizationHelper without a DI dependency in Razor
+    bool isAdmin      = role is "system_admin" or "clinic_admin";
+    bool isDoctor     = role is "doctor";
+    bool isNurse      = role is "nurse";
+    bool isPharmacist = role is "pharmacist";
+    bool isWorker     = role is "health_worker";
+    bool isClinical   = role is "doctor" or "nurse" or "pharmacist" or "health_worker";
+    bool isSystemAdmin = role == "system_admin";
+    bool isClinicAdmin = role == "clinic_admin";
+
+    // Permissions
+    bool canSeePatients     = isAdmin || isClinical;
+    bool canSeeAppts        = isAdmin || isDoctor || isNurse;
+    bool canSeeMeds         = isAdmin || isDoctor || isNurse || isPharmacist;
+    bool canSeeEmergency    = isAdmin || isDoctor || isNurse || isWorker;
+    bool canSeeQueue        = isAdmin || isDoctor || isNurse;
+    bool canSeeStock        = isAdmin || isPharmacist;
+    bool canSeeForecast     = isAdmin || isPharmacist;
+    bool canSeeCHW          = isWorker || isClinicAdmin || isSystemAdmin;
+    bool canSeeAuditLog     = isAdmin;
+    bool canSeeUsers        = isAdmin;
+    bool canSeeClinics      = isAdmin;
+
     var userInitial = userName.Length > 0 ? userName[0].ToString().ToUpper() : "U";
     var roleLabel   = (role ?? "").Replace("_", " ");
 
@@ -146,36 +168,22 @@
                 @if (isAdmin)
                 {
                     <a href="/admin/dashboard"  class="@linkClass("/admin/dashboard")">Dashboard</a>
-                    <a href="/patients"          class="@linkClass("/patients")">Patients</a>
-                    <a href="/appointments"      class="@linkClass("/appointments")">Appointments</a>
-                    <a href="/medications"       class="@linkClass("/medications")">Medications</a>
-                    <a href="/emergency"         class="@linkClass("/emergency")">Emergencies</a>
-                    <a href="/admin/queue"       class="@linkClass("/admin/queue")">Queue</a>
-                    <a href="/admin/stock"       class="@linkClass("/admin/stock")">Stock</a>
-                    <a href="/admin/stockforecast" class="@linkClass("/admin/stockforecast")">Forecast</a>
-                    @if (role == "system_admin")
-                    {
-                        <a href="/admin/users"   class="@linkClass("/admin/users")">Users</a>
-                        <a href="/admin/clinics" class="@linkClass("/admin/clinics")">Clinics</a>
-                        <a href="/admin/auditlog" class="@linkClass("/admin/auditlog")">Audit</a>
-                    }
                 }
-                else if (isWorker)
+                @if (isWorker)
                 {
-                    <a href="/healthworker/dashboard"       class="@linkClass("/healthworker/dashboard")">Dashboard</a>
-                    <a href="/patients"                     class="@linkClass("/patients")">Patients</a>
-                    <a href="/appointments"                 class="@linkClass("/appointments")">Appointments</a>
-                    <a href="/medications"                  class="@linkClass("/medications")">Medications</a>
-                    <a href="/healthworker/communityvisits" class="@linkClass("/healthworker/communityvisits")">CHW Visits</a>
-                    <a href="/find-clinics"                 class="@linkClass("/find-clinics")">Clinics</a>
+                    <a href="/healthworker/dashboard" class="@linkClass("/healthworker/dashboard")">Dashboard</a>
                 }
-                else
-                {
-                    <a href="/patients"     class="@linkClass("/patients")">Patients</a>
-                    <a href="/medications"  class="@linkClass("/medications")">Medications</a>
-                    <a href="/appointments" class="@linkClass("/appointments")">Appointments</a>
-                    <a href="/find-clinics" class="@linkClass("/find-clinics")">Clinics</a>
-                }
+                @if (canSeePatients)   { <a href="/patients"     class="@linkClass("/patients")">Patients</a> }
+                @if (canSeeAppts)      { <a href="/appointments" class="@linkClass("/appointments")">Appointments</a> }
+                @if (canSeeMeds)       { <a href="/medications"  class="@linkClass("/medications")">Medications</a> }
+                @if (canSeeEmergency)  { <a href="/emergency"    class="@linkClass("/emergency")">Emergencies</a> }
+                @if (canSeeQueue)      { <a href="/admin/queue"  class="@linkClass("/admin/queue")">Queue</a> }
+                @if (canSeeStock)      { <a href="/admin/stock"  class="@linkClass("/admin/stock")">Stock</a> }
+                @if (canSeeForecast)   { <a href="/admin/stockforecast" class="@linkClass("/admin/stockforecast")">Forecast</a> }
+                @if (canSeeCHW)        { <a href="/healthworker/communityvisits" class="@linkClass("/healthworker/communityvisits")">CHW Visits</a> }
+                @if (canSeeUsers)      { <a href="/admin/users"   class="@linkClass("/admin/users")">Users</a> }
+                @if (canSeeClinics)    { <a href="/admin/clinics" class="@linkClass("/admin/clinics")">Clinics</a> }
+                @if (canSeeAuditLog)   { <a href="/admin/auditlog" class="@linkClass("/admin/auditlog")">Audit</a> }
             </div>
 
             <!-- Right side -->
@@ -232,37 +240,22 @@
             @if (isAdmin)
             {
                 <a href="/admin/dashboard"  class="@linkClass("/admin/dashboard")">Dashboard</a>
-                <a href="/patients"          class="@linkClass("/patients")">Patients</a>
-                <a href="/appointments"      class="@linkClass("/appointments")">Appointments</a>
-                <a href="/medications"       class="@linkClass("/medications")">Medications</a>
-                <a href="/emergency"         class="@linkClass("/emergency")">Emergencies</a>
-                <a href="/admin/queue"       class="@linkClass("/admin/queue")">Queue</a>
-                <a href="/admin/stock"       class="@linkClass("/admin/stock")">Stock</a>
-                <a href="/admin/stockforecast" class="@linkClass("/admin/stockforecast")">Forecast</a>
-                <a href="/admin/users"       class="@linkClass("/admin/users")">Users</a>
-                <a href="/admin/clinics"     class="@linkClass("/admin/clinics")">Clinics</a>
-                <a href="/admin/reports"     class="@linkClass("/admin/reports")">Reports</a>
-                @if (role == "system_admin")
-                {
-                    <a href="/admin/auditlog" class="@linkClass("/admin/auditlog")">Audit Log</a>
-                }
             }
-            else if (isWorker)
+            @if (isWorker)
             {
-                <a href="/healthworker/dashboard"       class="@linkClass("/healthworker/dashboard")">Dashboard</a>
-                <a href="/patients"                     class="@linkClass("/patients")">Patients</a>
-                <a href="/appointments"                 class="@linkClass("/appointments")">Appointments</a>
-                <a href="/medications"                  class="@linkClass("/medications")">Medications</a>
-                <a href="/healthworker/communityvisits" class="@linkClass("/healthworker/communityvisits")">CHW Visits</a>
-                <a href="/find-clinics"                 class="@linkClass("/find-clinics")">Clinics</a>
+                <a href="/healthworker/dashboard" class="@linkClass("/healthworker/dashboard")">Dashboard</a>
             }
-            else
-            {
-                <a href="/patients"     class="@linkClass("/patients")">Patients</a>
-                <a href="/medications"  class="@linkClass("/medications")">Medications</a>
-                <a href="/appointments" class="@linkClass("/appointments")">Appointments</a>
-                <a href="/find-clinics" class="@linkClass("/find-clinics")">Clinics</a>
-            }
+            @if (canSeePatients)   { <a href="/patients"     class="@linkClass("/patients")">Patients</a> }
+            @if (canSeeAppts)      { <a href="/appointments" class="@linkClass("/appointments")">Appointments</a> }
+            @if (canSeeMeds)       { <a href="/medications"  class="@linkClass("/medications")">Medications</a> }
+            @if (canSeeEmergency)  { <a href="/emergency"    class="@linkClass("/emergency")">Emergencies</a> }
+            @if (canSeeQueue)      { <a href="/admin/queue"  class="@linkClass("/admin/queue")">Queue</a> }
+            @if (canSeeStock)      { <a href="/admin/stock"  class="@linkClass("/admin/stock")">Stock</a> }
+            @if (canSeeForecast)   { <a href="/admin/stockforecast" class="@linkClass("/admin/stockforecast")">Forecast</a> }
+            @if (canSeeCHW)        { <a href="/healthworker/communityvisits" class="@linkClass("/healthworker/communityvisits")">CHW Visits</a> }
+            @if (canSeeUsers)      { <a href="/admin/users"   class="@linkClass("/admin/users")">Users</a> }
+            @if (canSeeClinics)    { <a href="/admin/clinics" class="@linkClass("/admin/clinics")">Clinics</a> }
+            @if (canSeeAuditLog)   { <a href="/admin/auditlog" class="@linkClass("/admin/auditlog")">Audit Log</a> }
             <a href="/emergency/create" class="nav-emergency" style="margin-top:0.25rem">Emergency Call</a>
             <div style="border-top:1px solid #F3F4F6;margin-top:0.5rem;padding-top:0.5rem;display:flex;flex-direction:column;gap:0.25rem">
                 <a href="/account/changepassword" class="nav-link">Change Password</a>

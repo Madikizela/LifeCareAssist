@@ -5,6 +5,7 @@ using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
 using RuralHealthcare.Services;
 using RuralHealthcare.Web.Hubs;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Admin.Queue;
 
@@ -29,7 +30,7 @@ public class QueueIndexModel : PageModel
     public async Task<IActionResult> OnGetAsync()
     {
         var role = HttpContext.Session.GetString("UserRole");
-        if (role != "system_admin" && role != "clinic_admin")
+        if (!AuthorizationHelper.CanManageQueue(role))
             return RedirectToPage("/Auth/Login");
 
         Clinics = await _context.Clinics.Where(c => c.IsActive).OrderBy(c => c.Name).ToListAsync();
@@ -52,7 +53,7 @@ public class QueueIndexModel : PageModel
     public async Task<IActionResult> OnPostCallNextAsync(Guid clinicId)
     {
         var role = HttpContext.Session.GetString("UserRole");
-        if (role != "system_admin" && role != "clinic_admin")
+        if (!AuthorizationHelper.CanManageQueue(role))
             return Forbid();
 
         await _queueService.CallNextPatientAsync(clinicId);
@@ -62,7 +63,7 @@ public class QueueIndexModel : PageModel
     public async Task<IActionResult> OnPostCompleteAsync(Guid entryId, Guid clinicId)
     {
         var role = HttpContext.Session.GetString("UserRole");
-        if (role != "system_admin" && role != "clinic_admin")
+        if (!AuthorizationHelper.CanManageQueue(role))
             return Forbid();
 
         var entry = await _context.ClinicQueue.FindAsync(entryId);

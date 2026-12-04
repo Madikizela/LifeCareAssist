@@ -7,7 +7,7 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
-    public string Role { get; set; } = "patient"; // patient, caregiver, health_worker, clinic_admin, system_admin
+    public string Role { get; set; } = "patient"; // system_admin, clinic_admin, doctor, nurse, pharmacist, health_worker, caregiver, patient
     public string? PhoneNumber { get; set; }
     public Guid? ClinicId { get; set; }
     public bool IsActive { get; set; } = true;

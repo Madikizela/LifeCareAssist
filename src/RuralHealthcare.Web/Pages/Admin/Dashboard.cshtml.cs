@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Admin;
 
@@ -110,11 +111,11 @@ public class AdminDashboardModel : PageModel
         if (string.IsNullOrEmpty(userId)) return RedirectToPage("/Index");
 
         var userRole = HttpContext.Session.GetString("UserRole");
-        if (userRole != "system_admin" && userRole != "clinic_admin")
+        if (!AuthorizationHelper.CanAccessAdminDashboard(userRole))
             return RedirectToPage("/AccessDenied");
 
         var user = await _context.Users.FindAsync(Guid.Parse(userId));
-        var clinicId = userRole == "clinic_admin" ? user?.ClinicId : null;
+        var clinicId = AuthorizationHelper.GetClinicScope(userRole, user?.ClinicId);
 
         await LoadKpiAsync(clinicId);
         await LoadAppointmentBreakdownAsync(clinicId);

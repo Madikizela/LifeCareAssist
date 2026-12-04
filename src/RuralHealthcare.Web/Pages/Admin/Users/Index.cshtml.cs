@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using RuralHealthcare.Core.Entities;
 using RuralHealthcare.Infrastructure.Data;
 using RuralHealthcare.Services;
+using RuralHealthcare.Web.Infrastructure;
 
 namespace RuralHealthcare.Web.Pages.Admin.Users;
 
@@ -30,23 +31,22 @@ public class UsersIndexModel : PageModel
         var userId = HttpContext.Session.GetString("UserId");
         var userRole = HttpContext.Session.GetString("UserRole");
         
-        if (string.IsNullOrEmpty(userId) || (userRole != "system_admin" && userRole != "clinic_admin"))
+        if (string.IsNullOrEmpty(userId) || !AuthorizationHelper.CanManageUsers(userRole))
         {
             return RedirectToPage("/AccessDenied");
         }
 
+        var user = await _context.Users.FindAsync(Guid.Parse(userId));
+        var clinicScope = AuthorizationHelper.GetClinicScope(userRole, user?.ClinicId);
+
         // Load users based on role
-        if (userRole == "clinic_admin")
+        if (clinicScope.HasValue)
         {
-            var user = await _context.Users.FindAsync(Guid.Parse(userId));
-            if (user?.ClinicId.HasValue == true)
-            {
-                // Clinic admin sees only users from their clinic
-                Users = await _context.Users
-                    .Where(u => u.ClinicId == user.ClinicId.Value)
-                    .OrderBy(u => u.LastName)
-                    .ToListAsync();
-            }
+            // Clinic admin sees only users from their clinic
+            Users = await _context.Users
+                .Where(u => u.ClinicId == clinicScope.Value)
+                .OrderBy(u => u.LastName)
+                .ToListAsync();
         }
         else
         {
@@ -64,7 +64,7 @@ public class UsersIndexModel : PageModel
         var currentUserId = HttpContext.Session.GetString("UserId");
         var currentUserRole = HttpContext.Session.GetString("UserRole");
         
-        if (string.IsNullOrEmpty(currentUserId) || (currentUserRole != "system_admin" && currentUserRole != "clinic_admin"))
+        if (string.IsNullOrEmpty(currentUserId) || !AuthorizationHelper.CanManageUsers(currentUserRole))
         {
             return RedirectToPage("/AccessDenied");
         }
