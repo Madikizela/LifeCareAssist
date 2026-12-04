@@ -60,11 +60,15 @@ public class LoginModel : PageModel
 
         returnUrl ??= user.Role switch
         {
-            "system_admin" => "/admin/dashboard",
-            "clinic_admin" => "/admin/dashboard",
+            "system_admin"  => "/admin/dashboard",
+            "clinic_admin"  => "/admin/dashboard",
             "health_worker" => "/patients",
-            "patient" => "/patient/dashboard",
-            _ => "/patient/dashboard"
+            "doctor"        => "/patients",
+            "nurse"         => "/patients",
+            "pharmacist"    => "/admin/stock",
+            "patient"       => "/patient/dashboard",
+            "caregiver"     => "/patient/dashboard",
+            _               => "/patient/dashboard"
         };
 
         return LocalRedirect(returnUrl);
